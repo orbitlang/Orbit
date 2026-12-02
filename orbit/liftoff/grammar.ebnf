@@ -3,7 +3,7 @@
     Licensed under the Apache License v2.0
 
     syntax: ISO-14977 EBNF
-    version: 5.0
+    version: 5.1
 *)
 
 (* Basic elements *)
@@ -236,7 +236,8 @@ sync_statement = "sync", expression, block;
 yield_statement = "yield", expression;
 
 (* Try/Catch/Finally statement *)
-try_statement = "try", block, {catch_clause}, [finally_clause];
+(* A `try` needs at least one `catch` or a `finally`: a bare `try` is a syntax error. *)
+try_statement = "try", block, (catch_clause, {catch_clause}, [finally_clause] | finally_clause);
 catch_clause = "catch", [exception_types], [identifier], block;
 exception_types = atom | "(", atom, {"|", atom}, ")";
 finally_clause = "finally", block;

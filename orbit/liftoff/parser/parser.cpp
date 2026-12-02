@@ -34,6 +34,8 @@ int PeekPrecedence(const TokenType token) {
         case TokenType::EQUAL:
         case TokenType::ASSIGN_ADD:
         case TokenType::ASSIGN_SUB:
+        case TokenType::ASSIGN_MUL:
+        case TokenType::ASSIGN_SLASH:
             return 20;
         case TokenType::COMMA:
             return 25;
