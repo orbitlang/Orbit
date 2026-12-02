@@ -401,6 +401,15 @@ namespace liftoff::ir {
          */
         void LeaveContext();
 
+        /**
+         * @brief Enters again the try and sync blocks from block outwards, as a resumed yield does.
+         *
+         * The outermost block is entered first, in the order the blocks were first entered in.
+         *
+         * @param block Innermost block to enter again (nullptr: none).
+         */
+        void PutBlockReenter(const JBlock *block) noexcept;
+
         void PutSyncExit(const JBlock *block) noexcept;
     };
 

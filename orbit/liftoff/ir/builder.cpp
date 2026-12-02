@@ -346,29 +346,7 @@ Instruction *Builder::CreateYield(Instruction *s_reg) {
 
     auto *res = this->CreateInstruction<UnaryOpInstr>(OPCode::YLD, s_reg);
 
-    cursor = this->context->j_chain;
-    while (cursor != nullptr) {
-        if (cursor->type == JBlockType::TCF) {
-            const auto *tcf = (JBlockBranch *) cursor;
-            this->SetupTryCatch(tcf->alt, tcf->end, tcf->stack_slot);
-        }
-
-        cursor = cursor->prev;
-    }
-
-    // Restore SYNC
-    cursor = this->context->j_chain;
-    while (cursor != nullptr) {
-        if (cursor->type == JBlockType::SYNC) {
-            const auto slot = this->context->GetSlotFromCleanupMatch(((JBlockSync *) cursor)->value);
-
-            const auto value = this->LoadFromStackOffset(kBaseStackPointerReg, (I16) slot, false);
-
-            this->CreateUnaryOp(OPCode::SYNC_ENTER, value);
-        }
-
-        cursor = cursor->prev;
-    }
+    this->PutBlockReenter(this->context->j_chain);
 
     return res;
 }
@@ -705,6 +683,24 @@ void Builder::LeaveContext() {
 
     if (this->context->back != nullptr)
         this->context = this->context->back;
+}
+
+void Builder::PutBlockReenter(const JBlock *block) noexcept {
+    if (block == nullptr)
+        return;
+
+    // Outermost first: the order the blocks were entered in
+    this->PutBlockReenter(block->prev);
+
+    if (block->type == JBlockType::TCF) {
+        const auto *tcf = (const JBlockBranch *) block;
+        this->SetupTryCatch(tcf->alt, tcf->end, tcf->stack_slot);
+    } else if (block->type == JBlockType::SYNC) {
+        const auto slot = this->context->GetSlotFromCleanupMatch(((const JBlockSync *) block)->value);
+        const auto value = this->LoadFromStackOffset(kBaseStackPointerReg, (I16) slot, false);
+
+        this->CreateUnaryOp(OPCode::SYNC_ENTER, value);
+    }
 }
 
 void Builder::PutSyncExit(const JBlock *block) noexcept {
