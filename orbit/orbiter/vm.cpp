@@ -2065,6 +2065,31 @@ CATCH_FINALLY:
                 const auto action = (PendingAction) ctx->info.action();
 
                 if (action == PendingAction::RETURN) {
+                    auto *outer = ExContextGet(fiber->vm.stack.stack, ctx->info.prev());
+                    if (outer != nullptr && outer->key == regs->BP.reg) {
+                        if (regs->IP.reg < (PtrSize) code->m_code + outer->finally_off) {
+                            const auto value = ctx->ret_value;
+
+                            ReleaseExceptionContext(fiber, regs);
+
+                            ExecuteCleanupForPC(&fiber->vm, &fiber->context);
+
+                            outer->ret_value = value;
+                            outer->info.SetAction((U32) PendingAction::RETURN);
+
+                            JMP_TO(outer->finally_off);
+                            goto BEGIN;
+                        }
+
+                        // The return leaves a finally run by a panic: the panic goes on
+                        if (outer->info.HasHiddenPanic()) {
+                            ReleaseExceptionContext(fiber, regs);
+                            ReleaseExceptionContext(fiber, regs);
+
+                            goto ERROR;
+                        }
+                    }
+
                     if (ExecDefer(fiber))
                         goto BEGIN;
 
