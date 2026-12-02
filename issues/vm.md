@@ -1,7 +1,7 @@
 # vm — bug report
 
 **Component:** `orbit/orbiter` (interpreter: trap/panic unwind, register file) · **ID prefix:** `VM`
-**PoCs:** [`poc/vm/`](poc/vm/) · **Last reviewed:** 2026-11-26
+**PoCs:** [`poc/vm/`](poc/vm/) · **Last reviewed:** 2026-12-02
 **Status:** OPEN · PARTIAL · FIXED · WONTFIX — see [GUIDE.md](GUIDE.md).
 
 ---
@@ -128,7 +128,56 @@ apart from the `numbers/` suites, `phi-regalloc.orb` passes.
 ---
 
 ## VM-027 — A `return` through two `try` blocks runs only the innermost `finally`
-**Severity:** High (cleanup silently skipped) · **Status:** OPEN · **Location:** `orbit/orbiter/vm.cpp:2067` (`TEND`, the RETURN branch)
+**Severity:** High (cleanup silently skipped) · **Status:** FIXED (2026-12-02) · **Location:** `orbit/orbiter/vm.cpp:2067` (`TEND`, the RETURN branch)
+
+**Fix verified (confirmed live).**
+The RETURN branch of `TEND` hands the return to the enclosing context of the same
+frame, as `break` does, when its `finally` has not started yet (the IP of this
+`TEND` is before it; a consumed `finally` reads as offset 0 and never matches).
+Every `try` has a `finally` block, an empty one when none is written, so that
+context's own `TEND` carries the return further out. A `return` from inside a
+`finally` run by a panic releases both contexts and lets the panic go on:
+
+```cpp
+                if (action == PendingAction::RETURN) {
+                    auto *outer = ExContextGet(fiber->vm.stack.stack, ctx->info.prev());
+                    if (outer != nullptr && outer->key == regs->BP.reg) {
+                        if (regs->IP.reg < (PtrSize) code->m_code + outer->finally_off) {
+                            const auto value = ctx->ret_value;
+
+                            ReleaseExceptionContext(fiber, regs);
+
+                            ExecuteCleanupForPC(&fiber->vm, &fiber->context);
+
+                            outer->ret_value = value;
+                            outer->info.SetAction((U32) PendingAction::RETURN);
+
+                            JMP_TO(outer->finally_off);
+                            goto BEGIN;
+                        }
+
+                        // The return leaves a finally run by a panic: the panic goes on
+                        if (outer->info.HasHiddenPanic()) {
+                            ReleaseExceptionContext(fiber, regs);
+                            ReleaseExceptionContext(fiber, regs);
+
+                            goto ERROR;
+                        }
+                    }
+
+                    if (ExecDefer(fiber))
+                        goto BEGIN;
+                    ...
+```
+
+The `sync` blocks around the inner `try` used to be released by the `RET` that its
+`TEND` ran inside them (VM-024); the jump to the outer `finally` leaves them
+instead. `ExecuteCleanupForPC` runs once the inner context is released, so the
+outer context is on top of `CP`: it releases the blocks holding the IP of this
+`TEND` and keeps those holding the outer `finally`, the ones the jump stays inside.
+The inner `finally` has run with every block held.
+
+<details><summary>Original report</summary>
 
 ```orbit
 func f() {
@@ -150,97 +199,15 @@ deferred calls and `Return` right away. The branch for `break` and `continue` ha
 the action to the enclosing `try` of the same frame and jumps to its `finally`; the
 RETURN branch does not, so every `finally` beyond the innermost is skipped. The same
 for a `return` from a `catch` with a `finally` around it, through a `try` with only
-a `catch`, and in a loop.
+a `catch`, and in a loop. A `return` from a `try` inside a `finally` run by a panic
+returns to an Orbit caller with its value, the panic still hidden.
 
 **Found** while verifying the fix for VM-019. Same behavior with the VM at HEAD.
 
 **PoC:** [`poc/vm/return-through-finally.orb`](poc/vm/return-through-finally.orb)
-*(confirmed live: 7 of 25 checks fail)*.
+*(confirmed live: 11 of 28 checks fail)*.
 
-**Fix (suggested, verified by probe 2026-11-25, then reverted):** hand the return to
-the enclosing context of the same frame, as `break` does, when its `finally` has not
-started yet (the IP of this `TEND` is before it). Every `try` has a `finally` block,
-an empty one when none is written, so that context's own `TEND` carries the return
-further out. A `return` from inside a `finally` run by a panic lets the panic go on:
-
-```cpp
-                if (action == PendingAction::RETURN) {
-                    auto *outer = ExContextGet(fiber->vm.stack.stack, ctx->info.prev());
-
-                    if (outer != nullptr && outer->key == regs->BP.reg) {
-                        // The finally of an enclosing try of this frame runs first: its TEND returns
-                        const auto finally = (PtrSize) code->m_code + outer->finally_off;
-
-                        if (outer->finally_off != 0 && regs->IP.reg < finally) {
-                            const auto value = ctx->ret_value;
-
-                            ReleaseExceptionContext(fiber, regs);
-
-                            outer->info.SetAction((U32) PendingAction::RETURN);
-                            outer->ret_value = value;
-
-                            ExecuteCleanupForJump(&fiber->vm, &fiber->context, finally);
-
-                            JMP_TO(outer->finally_off);
-                            goto BEGIN;
-                        }
-
-                        // The return leaves a finally run by a panic: the panic goes on
-                        if (outer->info.HasError()) {
-                            ReleaseExceptionContext(fiber, regs);
-                            ReleaseExceptionContext(fiber, regs);
-
-                            goto ERROR;
-                        }
-                    }
-
-                    if (ExecDefer(fiber))
-                        goto BEGIN;
-                    ...
-```
-
-The `sync` blocks around the inner `try` used to be released by the `RET` that its
-`TEND` ran inside them (VM-024); the jump to the outer `finally` leaves them
-instead, so they are released on the way, and only those the target is not inside:
-the inner `finally` still runs with them held. Next to `ExecuteCleanupForPC`:
-
-```cpp
-// Releases the sync blocks that a jump from IP to target leaves: the ones covering IP, not target
-void ExecuteCleanupForJump(VMContext *vm, const FiberContext *context, const PtrSize target) {
-    const auto ip = vm->regs.IP.reg;
-
-    const auto *table = context->code->cleanup.entries;
-    for (int i = context->code->cleanup.length - 1; i >= 0; i--) {
-        const auto *entry = table + i;
-
-        if (ip < (PtrSize) entry->m_start || ip >= (PtrSize) entry->m_end)
-            continue;
-
-        if (target >= (PtrSize) entry->m_start && target < (PtrSize) entry->m_end)
-            continue;
-
-        const auto *value = *((OObject **) (vm->stack.stack + (vm->regs.BP.reg + (entry->slot * sizeof(void *)))));
-
-        switch (entry->type) {
-            case OPCode::SYNC_EXIT:
-                MonitorRelease(value);
-                break;
-            default:
-                assert(false);
-                break;
-        }
-    }
-}
-```
-
-With the probe the PoC passes 25 of 25, 3 runs of 3: two and three levels, from a
-`catch`, through a `try` with only a `catch`, from inside the outer `finally` (no
-restart, nothing after the `return`), from a `finally` run by a panic, before the
-deferred calls, in a loop; a `sync` between the two `try`s is held in the inner
-`finally` and released, once, before the outer one. Without `ExecuteCleanupForJump`
-VM-024's PoC fails its `return` from a `catch` inside a block. VM-019's and VM-024's
-PoCs pass, `ortest` unchanged apart from the `numbers/` suites, `phi-regalloc.orb`
-passes.
+</details>
 
 ---
 

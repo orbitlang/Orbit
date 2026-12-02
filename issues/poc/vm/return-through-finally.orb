@@ -163,6 +163,17 @@ check("return from a try inside a finally run by a panic: the panic goes on", ki
 check("the inner finally runs, nothing after", log, ["inner"])
 check("nothing stays pending", panicking(), false)
 
+# The panic goes on at once: a caller in between does not resume with the value
+func calls_panic_finally() {
+    v := inside_panic_finally()
+    mark("caller resumed")
+    return v
+}
+log = []
+check("through a caller: the panic goes on", kind_of(trap calls_panic_finally()), @Own)
+check("through a caller: it does not resume", log, ["inner"])
+check("through a caller: nothing stays pending", panicking(), false)
+
 func with_defer() {
     defer mark("defer")
     try {

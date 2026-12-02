@@ -1,0 +1,194 @@
+# PoC IR-024 — a `yield` inside nested `try` or `sync` blocks must resume inside
+# the same blocks, nested the same way.
+#
+# A `yield` leaves every `try` and `sync` block around it (TEND, SYNC_EXIT) and
+# enters them again once the generator is resumed (TBGIN, SYNC_ENTER). `CreateYield`
+# enters them again innermost first: the chain of exception contexts comes back
+# inverted, the inner `try` now encloses the outer one. After the first `yield` a
+# `return` or a `break` skips the outer `finally`, a panic skips the inner `finally`
+# and an inner `catch` loses to the outer one; the monitors of nested `sync` blocks
+# are taken again in the reverse order.
+#
+# A runtime test: prints "ALL TESTS PASSED" only when every check matches.
+# EXPECT: contains: ALL TESTS PASSED
+
+import "io"
+
+var fails = 0
+
+func check(name, got, expected) {
+    if got == expected {
+        io.print("OK   ", name)
+    } else {
+        io.print("FAIL ", name, "-- got:", got, "expected:", expected)
+        fails += 1
+    }
+}
+
+var log = []
+func mark(t) { log.append(t) }
+
+# Consumes a generator, logging what it yields; the result of the trap around it
+func drain(gen) {
+    r := trap (func() {
+        for var v in gen {
+            mark(v)
+        }
+    })()
+    return r ? "ok" : r.unwrap_err().kind
+}
+
+# A sync in a hook is refused, not waited for, when another fiber holds the
+# monitor: the probing fiber never blocks
+class TryLock {
+    pub var obj
+
+    pub init(obj) {
+        self.obj = obj
+    }
+
+    pub func str() {
+        sync self.obj {
+            return "in"
+        }
+    }
+}
+
+func try_lock(obj, ch) {
+    r := trap tostr(new TryLock(obj))
+    ch <- (r ? true : false)
+}
+
+# True when another fiber can sync on obj
+func enters(obj) {
+    ch := Chan(capacity=1)
+    spawn try_lock(obj, ch)
+    return <- ch
+}
+
+# Control: one try, the chain has a single context
+func one_try() {
+    try {
+        yield 1
+        return
+    } finally {
+        mark("finally")
+    }
+}
+log = []
+check("control: one try", drain(one_try()), "ok")
+check("control: the finally runs", log, [1, "finally"])
+
+func return_two() {
+    try {
+        try {
+            yield 1
+            return
+        } finally {
+            mark("inner")
+        }
+    } finally {
+        mark("outer")
+    }
+}
+log = []
+check("return through two after a yield", drain(return_two()), "ok")
+check("both finally blocks run, inner first", log, [1, "inner", "outer"])
+
+func break_two() {
+    loop i := 0; i < 2; i++ {
+        try {
+            try {
+                yield i
+                break
+            } finally {
+                mark("inner")
+            }
+        } finally {
+            mark("outer")
+        }
+    }
+}
+log = []
+check("break through two after a yield", drain(break_two()), "ok")
+check("both run once, inner first", log, [0, "inner", "outer"])
+
+func panic_finally_catch() {
+    try {
+        try {
+            yield 1
+            panic Error(@E, "e")
+        } finally {
+            mark("inner finally")
+        }
+    } catch {
+        mark("outer catch")
+    }
+}
+log = []
+check("a panic after a yield", drain(panic_finally_catch()), "ok")
+check("the inner finally runs, then the outer catch", log, [1, "inner finally", "outer catch"])
+
+func panic_inner_catch() {
+    try {
+        try {
+            yield 1
+            panic Error(@E, "e")
+        } catch {
+            mark("inner catch")
+        }
+    } catch {
+        mark("outer catch")
+    }
+}
+log = []
+check("a panic after a yield, two catch blocks", drain(panic_inner_catch()), "ok")
+check("the inner catch takes it", log, [1, "inner catch"])
+
+# A sync between the two trys: held in the inner finally, released before the outer
+s := [1]
+var inner_saw = nil
+var outer_saw = nil
+func sync_between() {
+    try {
+        sync s {
+            try {
+                yield 1
+                return
+            } finally {
+                inner_saw = enters(s)
+            }
+        }
+    } finally {
+        outer_saw = enters(s)
+    }
+}
+log = []
+check("a sync between two trys", drain(sync_between()), "ok")
+check("the inner finally runs with the monitor held", inner_saw, false)
+check("the outer finally runs with the monitor released", outer_saw, true)
+check("released once: the monitor still works", enters(s), true)
+check("and again", enters(s), true)
+
+# Two nested sync blocks: both held again after the yield, both released at the end
+a := [2]
+b := [3]
+var held = nil
+func two_syncs() {
+    sync a {
+        sync b {
+            yield 1
+            held = [enters(a), enters(b)]
+        }
+    }
+}
+log = []
+check("two nested sync blocks", drain(two_syncs()), "ok")
+check("both held after the yield", held, [false, false])
+check("both released at the end", [enters(a), enters(b)], [true, true])
+
+check("nothing pending at the end", panicking(), false)
+
+if fails == 0 {
+    io.print("ALL TESTS PASSED")
+}

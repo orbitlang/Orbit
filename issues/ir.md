@@ -1,10 +1,60 @@
 # ir — bug report
 
-**Component:** `orbit/liftoff/ir` (instruction.h, linearscan.cpp, irbuilder.cpp) · **ID prefix:** `IR`
-**PoCs:** [`poc/ir/`](poc/ir/) · **Last reviewed:** 2026-11-20
+**Component:** `orbit/liftoff/ir` (instruction.h, linearscan.cpp, irbuilder.cpp, builder.cpp) · **ID prefix:** `IR`
+**PoCs:** [`poc/ir/`](poc/ir/) · **Last reviewed:** 2026-12-02
 **Status:** OPEN · PARTIAL · FIXED · WONTFIX — see [GUIDE.md](GUIDE.md).
 
 > Imported 2026-06-15 from `orbit/liftoff/ir/KNOWN_ISSUES.md` (ISSUE-001 → IR-001).
+
+---
+
+## IR-024 — A `yield` inside nested `try` blocks resumes with their contexts inverted: `finally` and `catch` blocks are skipped or taken out of order
+**Severity:** High (cleanup skipped, a monitor held for good) · **Status:** FIXED (2026-12-02) · **Location:** `orbit/liftoff/ir/builder.cpp:334` (`CreateYield`), `orbit/liftoff/ir/builder.cpp:688` (`PutBlockReenter`)
+
+**Fix verified (confirmed live).**
+After `YLD`, `CreateYield` enters the blocks again through a recursive helper that
+starts from the outermost one, `try` and `sync` interleaved, in the order they were
+first entered in; it replaces the two loops that walked `j_chain` from the innermost
+block out.
+
+<details><summary>Original report</summary>
+
+```orbit
+func gen() {
+    try {
+        try {
+            yield 1
+            return
+        } finally {
+            log.append("inner")
+        }
+    } finally {
+        log.append("outer")      # never runs
+    }
+}
+```
+
+A `yield` leaves every `try` and `sync` block around it before `YLD` (`SYNC_EXIT`,
+`TEND`) and enters them again after it, once the generator is resumed (`TBGIN`,
+`SYNC_ENTER`). `CreateYield` enters them again walking `j_chain` from the innermost
+block out, so the innermost `try` gets its context first and the outer one is
+pushed on top of it: after the first `yield` the chain is inverted, the inner `try`
+now enclosing the outer one. A `return` or a `break` through both runs only the
+inner `finally`; a panic goes to the outer `try` first, skipping the inner
+`finally`, and an inner `catch` loses to the outer one. With a `sync` between the
+two `try`s, the return leaves the block without releasing it: the monitor stays
+held and every other fiber blocks on it. The monitors of nested `sync` blocks are
+taken again in the same order, innermost first, the reverse of the order they were
+first taken in (read in the code; the PoC does not race another fiber on it). A
+single `try` or `sync` is not affected.
+
+**Found** while verifying the fix for VM-027. Same behavior with the compiler and
+the VM at HEAD.
+
+**PoC:** [`poc/ir/yield-in-nested-try.orb`](poc/ir/yield-in-nested-try.orb)
+*(confirmed live: 7 of 19 checks fail, 3 runs of 3)*.
+
+</details>
 
 ---
 
