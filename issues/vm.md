@@ -1,7 +1,7 @@
 # vm — bug report
 
 **Component:** `orbit/orbiter` (interpreter: trap/panic unwind, register file) · **ID prefix:** `VM`
-**PoCs:** [`poc/vm/`](poc/vm/) · **Last reviewed:** 2026-12-02
+**PoCs:** [`poc/vm/`](poc/vm/) · **Last reviewed:** 2026-12-03
 **Status:** OPEN · PARTIAL · FIXED · WONTFIX — see [GUIDE.md](GUIDE.md).
 
 ---
@@ -1051,7 +1051,49 @@ checked.
 ---
 
 ## VM-016 — A native function reads its arguments from a VM stack that a hook it calls can reallocate
-**Severity:** High (use after free: wrong values, wrong types, possible crash) · **Status:** OPEN · **Location:** `orbit/orbiter/vm.cpp:486` (`CallNative`), `orbit/orbiter/vmstack.cpp:52` (`VMStack::Grow`), users such as `orbit/orbiter/datatype/list.cpp:526` (`contains`), `:565` (`count`), `:634` (`index`), `orbit/orbiter/datatype/tuple.cpp:395` (`count`)
+**Severity:** High (use after free: wrong values, wrong types, possible crash) · **Status:** FIXED (2026-12-03) · **Location:** `orbit/orbiter/vm.cpp:351` (`CallNative`), `orbit/orbiter/vmstack.cpp:52` (`VMStack::Grow`), users such as `orbit/orbiter/datatype/list.cpp:526` (`contains`), `:565` (`count`), `:634` (`index`), `orbit/orbiter/datatype/tuple.cpp:395` (`count`)
+
+**Fix verified (confirmed live).**
+`CallNative` no longer hands a native a pointer into the VM stack: it copies the
+arguments into a buffer of its own (an array on the C stack, a heap block for more
+than ten arguments) and passes that as `argv`, so a hook that grows and reallocates
+the stack leaves it untouched. The values stay reachable for the GC through the
+stack slots, which `realloc` copies, until the call returns. The callers pass the
+base of the argument region (`binder.ArgsBaseSP()` from `Call`, the
+`restorable_SP` saved by `DEFER` from `ExecDefer`): the arguments are read from it,
+the rest list and the kwargs dict from the slots the binder pushes after them, and
+`SP` goes back to it:
+
+```cpp
+bool CallNative(Fiber *fiber, Function *func, const MSize base_sp, const U16 argc) {
+    constexpr auto kInlineArgs = 10;
+
+    OObject *args[kInlineArgs];
+
+    const auto ptr_base_sp = fiber->vm.stack.stack + base_sp;
+    const auto sp_offset = argc * sizeof(void *);
+
+    auto **p_args = args;
+
+    memory::IsolateAllocator allocator(fiber->isolate);
+    if (argc > kInlineArgs) {
+        p_args = allocator.alloc<OObject *>(sp_offset);
+        ...
+    }
+
+    memory::MemoryCopy(p_args, ptr_base_sp, sp_offset);
+    ...
+    const auto result = func->shared->func(func, p_args, rest, kwargs, argc);
+
+    if (p_args != args)
+        allocator.free(p_args);
+
+    fiber->vm.regs.RR.reg = (PtrSize) result.get();
+    fiber->vm.regs.SP.reg = base_sp;
+    ...
+```
+
+<details><summary>Original report</summary>
 
 `CallNative` passes a native function its arguments as `argv`, a pointer
 into the VM stack:
@@ -1110,17 +1152,7 @@ fiber so that it starts with a small stack; spawned fibers come from a pool
 that keeps a grown stack, so a fourth case, or a case moved after them, may
 not grow its stack at all and pass.
 
-**Fix (suggested, verified by probe 2026-10-30, then reverted):** never hand
-a native a pointer into the VM stack. With `CallNative` copying the
-arguments, and the two slots after them, into a buffer of its own
-(`std::vector<OObject *> args(on_stack, on_stack + argc + 2)` in the probe;
-a small fixed array on the C stack with a heap fallback avoids an allocation
-per call) the PoC passes 3 runs out of 3 and in the other order,
-`ortest` is 34/34, the PoC gate 65/67 with the open VM-010 and VM-015, and
-`phi-regalloc.orb` passes. The values stay reachable for the GC through the
-stack slots, which `realloc` copies, until `CallNative` pops them. A
-stack that never moves (reserved up to its limit and committed on demand)
-would remove this class of bug, VM-009's included, at a higher cost.
+</details>
 
 ---
 
@@ -1448,7 +1480,30 @@ PoC gate 64/65 with the open VM-010, and `phi-regalloc.orb` passes.
 ---
 
 ## VM-013 — `CallNative` reads rest and kwargs above SP and pops only the counted arguments
-**Severity:** Low (latent: no native is variadic or takes keyword arguments today) · **Status:** OPEN · **Location:** `orbit/orbiter/vm.cpp:486` (`CallNative`), callers `vm.cpp:123` (`Call`) and `vm.cpp:91` (`ExecDefer`)
+**Severity:** Low (latent: no native is variadic or takes keyword arguments today) · **Status:** FIXED (2026-12-03) · **Location:** `orbit/orbiter/vm.cpp:351` (`CallNative`), callers `vm.cpp:318` (`Call`) and `vm.cpp:98` (`ExecDefer`)
+
+**Fix verified (confirmed live, with a native declared variadic and taking kwargs
+for the probe).**
+`CallNative` takes the base of the argument region from its callers instead of
+recomputing it from SP: `Call` passes `binder.ArgsBaseSP()`, `ExecDefer` the
+`restorable_SP` that `DEFER` saved. The arguments are read from that base, the
+rest list and the kwargs dict from the slots after them, each only when the
+function declares it, in the order the binder pushes them, and SP goes back to the
+base, which pops the whole region:
+
+```cpp
+bool CallNative(Fiber *fiber, Function *func, const MSize base_sp, const U16 argc) {
+    ...
+    const auto ptr_base_sp = fiber->vm.stack.stack + base_sp;
+    ...
+    auto idx = argc;
+    OObject *rest = func->shared->IsVariadic() ? ((OObject **) ptr_base_sp)[idx++] : nullptr;
+    OObject *kwargs = func->shared->IsKWargs() ? ((OObject **) ptr_base_sp)[idx] : nullptr;
+    ...
+    fiber->vm.regs.SP.reg = base_sp;
+```
+
+<details><summary>Original report</summary>
 
 `CallNative` finds the arguments of a native function from SP and the bound
 count alone, and hands the two slots after them to the native as the rest
@@ -1491,11 +1546,7 @@ keyword arguments; verified by inspection (`CallNative`, `FinalizeRestArgs`,
 `FinalizeKwargs`, and the `varargs`/`kwargs` flags of every `RUNTIME_FUNCTION`
 and `RUNTIME_METHOD`).
 
-**Fix (suggested, not tried):** take the region from the binder instead of
-recomputing it: the arguments start at `ArgsBaseSP()`, the rest list and the
-kwargs dict are passed only when the function is variadic or takes kwargs
-(`nullptr` otherwise), and SP goes back to `ArgsBaseSP()`. `ExecDefer` calls
-`CallNative` with a saved `argc` and also has `restorable_SP`, the same value.
+</details>
 
 ---
 
