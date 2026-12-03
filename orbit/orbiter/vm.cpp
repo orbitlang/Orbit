@@ -70,7 +70,7 @@ bool ObjectContains(Isolate *isolate, const OObject *container, const OObject *v
 
 // Internal
 
-bool CallNative(Fiber *fiber, Function *func, U16 argc);
+bool CallNative(Fiber *fiber, Function *func, MSize base_sp, U16 argc);
 
 void ExecuteCleanupForPC(VMContext *vm, const FiberContext *context);
 
@@ -95,7 +95,7 @@ bool ExecDefer(Fiber *fiber) {
             if (hide)
                 pending->HidePanic();
 
-            CallNative(fiber, func, defer->argc);
+            CallNative(fiber, func, defer->restorable_SP, defer->argc);
 
             if (hide)
                 pending->ShowPanic();
@@ -315,7 +315,7 @@ static CallResult Call(Fiber *fiber, Function *func, const ArgumentBinder &binde
     auto *regs = &fiber->vm.regs;
 
     if (!func->shared->IsInterpreted()) {
-        if (CallNative(fiber, func, binder.StackArgs()))
+        if (CallNative(fiber, func, binder.ArgsBaseSP(), binder.StackArgs()))
             return CallResult::DONE;
 
         return CallResult::ERROR;
@@ -348,16 +348,41 @@ static CallResult Call(Fiber *fiber, Function *func, const ArgumentBinder &binde
 // EOF
 // *********************************************************************************************************************
 
-bool CallNative(Fiber *fiber, Function *func, const U16 argc) {
-    const auto offset = argc * sizeof(void *);
-    auto **args = (OObject **) (fiber->vm.stack.stack + (fiber->vm.regs.SP.reg - offset));
+bool CallNative(Fiber *fiber, Function *func, const MSize base_sp, const U16 argc) {
+    constexpr auto kInlineArgs = 10;
+
+    OObject *args[kInlineArgs];
+
+    const auto ptr_base_sp = fiber->vm.stack.stack + base_sp;
+    const auto sp_offset = argc * sizeof(void *);
+
+    auto **p_args = args;
+
+    memory::IsolateAllocator allocator(fiber->isolate);
+    if (argc > kInlineArgs) {
+        p_args = allocator.alloc<OObject *>(sp_offset);
+        if (p_args == nullptr) {
+            fiber->vm.regs.SP.reg = base_sp;
+
+            return false;
+        }
+    }
+
+    memory::MemoryCopy(p_args, ptr_base_sp, sp_offset);
+
+    auto idx = argc;
+    OObject *rest = func->shared->IsVariadic() ? ((OObject **) ptr_base_sp)[idx++] : nullptr;
+    OObject *kwargs = func->shared->IsKWargs() ? ((OObject **) ptr_base_sp)[idx] : nullptr;
 
     const auto last_exc = fiber->panic.current_;
 
-    const auto result = func->shared->func(func, args, args[argc], args[argc + 1], argc);
+    const auto result = func->shared->func(func, p_args, rest, kwargs, argc);
+
+    if (p_args != args)
+        allocator.free(p_args);
 
     fiber->vm.regs.RR.reg = (PtrSize) result.get();
-    fiber->vm.regs.SP.reg -= offset;
+    fiber->vm.regs.SP.reg = base_sp;
 
     return last_exc == fiber->panic.current_;
 }
@@ -2194,7 +2219,7 @@ ERROR:
 
                 goto CATCH_FINALLY;
             }
-            
+
             JMP_TO(except->finally_off);
             except->finally_off = 0;
 
