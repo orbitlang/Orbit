@@ -38,7 +38,49 @@ static bool IsTypeNotSelf(const Isolate *isolate, const OObject *object, const T
     if (!O_IS_OBJECT(object) || O_GET_RC(object).IsInstance())
         return false;
 
-    return owner != isolate->primitive[(int) InstanceType::TYPE] && owner != isolate->primitive[(int) InstanceType::CLASS];
+    return owner != isolate->primitive[(int) InstanceType::TYPE] && owner != isolate->primitive[(int)
+               InstanceType::CLASS];
+}
+
+bool ArgumentBinder::CreateCurrying() {
+    HTuple defaults;
+
+    if (this->call_mode_is_nargs) {
+        bool has_valid_defaults = false;
+
+        if (this->func->shared->HasDefaultArgs()) {
+            const auto *fn_defaults = this->func->shared->defaults;
+            for (MSize i = 0; i < fn_defaults->length; i += 2) {
+                if (DictContains(this->nargs, fn_defaults->objects[i]) == LookupResult::OK) {
+                    has_valid_defaults = true;
+
+                    break;
+                }
+            }
+        }
+
+        if (has_valid_defaults) {
+            defaults = TupleNew((OObject *) this->func->shared->defaults);
+            if (!defaults)
+                return false;
+
+            for (MSize i = 0; i < defaults->length; i += 2) {
+                HOObject value;
+                if (DictLookup(this->nargs, defaults->objects[i], value) == LookupResult::OK)
+                    defaults->objects[i + 1] = value.get();
+            }
+        }
+    }
+
+    this->fiber->vm.regs.RR.reg = (PtrSize) FunctionNew(this->func,
+                                                        this->ArgsBase(),
+                                                        defaults.get(),
+                                                        this->kwargs,
+                                                        this->stack_args).get();
+
+    this->fiber->vm.regs.SP.reg -= this->StackArgsBytes();
+
+    return true;
 }
 
 bool ArgumentBinder::EnsureStack() const {
@@ -68,19 +110,21 @@ bool ArgumentBinder::ExpandDefaultArgs() {
         return true;
     }
 
-    const auto defaults = this->func->shared->defaults;
+    const bool is_kwargs = this->call_mode_is_kwarg || this->func->c_kwargs != nullptr;
+
+    const auto defaults = this->func->c_defaults != nullptr ? this->func->c_defaults : this->func->shared->defaults;
     for (MSize i = 0; i < defaults->length; i += 2) {
         HOObject out;
 
         this->stack_args += 1;
 
-        if (this->call_mode_is_nargs && DictLookup(this->nargs, defaults->objects[i], out) == LookupResult::OK) {
+        if (is_kwargs && DictLookup(this->kwargs, defaults->objects[i], out) == LookupResult::OK) {
             this->fiber->vm.Push(out.get());
 
             continue;
         }
 
-        if (this->call_mode_is_kwarg && DictLookup(this->kwargs, defaults->objects[i], out) == LookupResult::OK) {
+        if (this->call_mode_is_nargs && DictLookup(this->nargs, defaults->objects[i], out) == LookupResult::OK) {
             this->fiber->vm.Push(out.get());
 
             continue;
@@ -96,7 +140,8 @@ bool ArgumentBinder::ExpandDefaultArgs() {
 bool ArgumentBinder::FinalizeKwargs() {
     if (this->call_mode_is_kwarg) {
         if (!this->func->shared->IsKWargs()) {
-            SetTypeError(this->fiber->isolate, TypeError::Reason::NO_KWARGS, ORSTRING_TO_CSTR(this->func->shared->name));
+            SetTypeError(this->fiber->isolate, TypeError::Reason::NO_KWARGS,
+                         ORSTRING_TO_CSTR(this->func->shared->name));
 
             return false;
         }
@@ -191,6 +236,7 @@ void ArgumentBinder::LoadCurrying() {
 }
 
 CallResult ArgumentBinder::Bind(Fiber *fiber, Function *&func, const U16 p_count, const CallMode mode) {
+    HDict synthesized_kwargs;
     HList synthesized_rest;
 
     bool rest_edited = false;
@@ -262,8 +308,8 @@ CallResult ArgumentBinder::Bind(Fiber *fiber, Function *&func, const U16 p_count
                 goto ERROR;
             }
 
-            this->fiber->vm.regs.RR.reg = (PtrSize) FunctionNew(this->func, this->ArgsBase(), this->stack_args).get();
-            this->fiber->vm.regs.SP.reg -= this->StackArgsBytes();
+            if (!this->CreateCurrying())
+                goto ERROR;
 
             return CallResult::DONE;
         }
@@ -354,6 +400,20 @@ CallResult ArgumentBinder::Bind(Fiber *fiber, Function *&func, const U16 p_count
         }
 
         this->call_mode_is_rest = true;
+    }
+    
+    if (func->c_kwargs != nullptr) {
+        if (this->call_mode_is_kwarg) {
+            synthesized_kwargs = DictNew((OObject *) func->c_kwargs);
+            if (!synthesized_kwargs)
+                goto ERROR;
+
+            if (!DictUpdate(synthesized_kwargs.get(), this->kwargs))
+                goto ERROR;
+
+            this->kwargs = synthesized_kwargs.get();
+        } else
+            this->kwargs = func->c_kwargs;
     }
 
     if (!this->ExpandDefaultArgs())

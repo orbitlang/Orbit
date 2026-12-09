@@ -212,8 +212,14 @@ namespace orbiter::datatype {
         /// Pointer to the closure associated with the function.
         Closure *closure;
 
+        /// Pointer to the dictionary containing curried kwargs for the function.
+        Dict *c_kwargs;
+
         /// Tuple that contains values for partial application.
         Tuple *currying;
+
+        /// Pointer to the tuple containing curried default values for the function.
+        Tuple *c_defaults;
     };
 
     using HFunction = Handle<Function>;
@@ -302,7 +308,7 @@ namespace orbiter::datatype {
      * @param argc The number of arguments provided in the `args` array.
      * @return A handle to the newly created function object, or an empty handle if the creation fails.
      */
-    HFunction FunctionNew(const Function *func, OObject **args, U16 argc);
+    HFunction FunctionNew(const Function *func, OObject **args, Tuple *defaults, Dict *kwargs, U16 argc);
 
     HFunction FunctionNew(const Function *func);
 

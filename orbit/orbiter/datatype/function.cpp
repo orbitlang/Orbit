@@ -110,8 +110,10 @@ HFunction MakeFunction(orbiter::Isolate *isolate, FuncShared *shared, Closure *c
     if (fn != nullptr) {
         fn->shared = shared;
 
+        fn->c_kwargs = nullptr;
         fn->closure = closure;
         fn->currying = currying;
+        fn->c_defaults = nullptr;
 
         O_GC_TRACK_RETURN(isolate, fn, true);
     }
@@ -128,8 +130,10 @@ bool FunctionDtor(const Function *self) {
 }
 
 void FunctionTrace(const Function *self, const GCTraceCallback callback, const MSize epoch) {
+    callback((OObject *) self, (OObject *) self->c_kwargs, epoch);
     callback((OObject *) self, (OObject *) self->closure, epoch);
     callback((OObject *) self, (OObject *) self->currying, epoch);
+    callback((OObject *) self, (OObject *) self->c_defaults, epoch);
 
     // Trace shared
     const auto *shared = self->shared;
@@ -237,7 +241,7 @@ HFunction orbiter::datatype::FunctionNew(Code *code, Closure *closure, Tuple *de
     return MakeFunction(isolate, f_shared, closure, nullptr);
 }
 
-HFunction orbiter::datatype::FunctionNew(const Function *func, OObject **args, const U16 argc) {
+HFunction orbiter::datatype::FunctionNew(const Function *func, OObject **args, Tuple *defaults, Dict *kwargs, const U16 argc) {
     auto *isolate = O_GET_ISOLATE(func);
 
     const auto prev_len = func->currying != nullptr ? func->currying->length : 0;
@@ -252,7 +256,13 @@ HFunction orbiter::datatype::FunctionNew(const Function *func, OObject **args, c
     for (auto i = 0; i < argc; i++)
         TupleAppend(currying.get(), args[i]);
 
-    return MakeFunction(isolate, func->shared->GetRef(), func->closure, currying.get());
+    auto fn = MakeFunction(isolate, func->shared->GetRef(), func->closure, currying.get());
+    if (fn) {
+        fn->c_defaults = defaults;
+        fn->c_kwargs = kwargs;
+    }
+
+    return fn;
 }
 
 HFunction orbiter::datatype::FunctionNew(const Function *func) {

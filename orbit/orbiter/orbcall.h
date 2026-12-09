@@ -30,6 +30,18 @@ namespace orbiter {
         bool call_mode_is_nargs = false;
         bool call_mode_is_rest = false;
 
+        bool CreateCurrying();
+
+        [[nodiscard]] bool EnsureStack() const;
+
+        bool ExpandDefaultArgs();
+
+        bool FinalizeKwargs();
+
+        bool FinalizeRestArgs();
+
+        [[nodiscard]] bool CheckReceiver() const;
+
         /**
          * @brief Retrieves a pointer to the top of the VM stack, adjusted by the specified number of slots.
          *
@@ -61,15 +73,6 @@ namespace orbiter {
             return this->StackTop(this->stack_args);
         }
 
-        [[nodiscard]] bool EnsureStack() const;
-
-        bool ExpandDefaultArgs();
-
-        bool FinalizeKwargs();
-
-        bool FinalizeRestArgs();
-
-        [[nodiscard]] bool CheckReceiver() const;
         void DropReceiver();
 
         void LoadCurrying();
