@@ -737,22 +737,10 @@ No-op when other is self.
         return {};
     }
 
-    auto *other = (Dict *) argv[1];
-
-    if (self == other)
+    if (DictUpdate(self, (Dict *) argv[1]))
         return HOObject(kOddBallNIL);
 
-    // Hold self's unique_lock and other's shared_lock simultaneously to
-    // avoid the overhead of re-acquiring self's lock per entry.
-    std::unique_lock self_lock(self->lock);
-    std::shared_lock other_lock(other->lock);
-
-    for (const auto *cur = other->dict.iter_begin; cur != nullptr; cur = cur->iter_next) {
-        if (!DictInsertLocked(self, cur->key, cur->value))
-            return {};
-    }
-
-    return HOObject(kOddBallNIL);
+    return {};
 }
 
 RUNTIME_METHOD(dict_values, values,
@@ -838,6 +826,23 @@ bool orbiter::datatype::DictTypeSetup(TypeInfo *self) {
     ops.to_string = (ToStrFn) DictToString;
 
     return TIPropertyAdd(self, dict_methods, nullptr, PropertyFlag::IS_PUBLIC);
+}
+
+bool orbiter::datatype::DictUpdate(Dict *self, Dict *other) {
+    if (self == other)
+        return true;
+
+    // Hold self's unique_lock and other's shared_lock simultaneously to
+    // avoid the overhead of re-acquiring self's lock per entry.
+    std::unique_lock self_lock(self->lock);
+    std::shared_lock other_lock(other->lock);
+
+    for (const auto *cur = other->dict.iter_begin; cur != nullptr; cur = cur->iter_next) {
+        if (!DictInsertLocked(self, cur->key, cur->value))
+            return false;
+    }
+
+    return true;
 }
 
 HDict orbiter::datatype::DictNew(Isolate *isolate, const U32 size) {

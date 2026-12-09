@@ -69,6 +69,26 @@ namespace orbiter::datatype {
     bool DictTypeSetup(TypeInfo *self);
 
     /**
+     * @brief Updates a dictionary with all entries from another dictionary
+     *
+     * Copies each key-value pair from the 'other' dictionary into the 'self' dictionary.
+     * Existing keys in the 'self' dictionary are updated with values from the 'other'
+     * dictionary, while missing keys are inserted as new entries. If both dictionary
+     * pointers refer to the same object, the function completes successfully without
+     * making changes.
+     *
+     * The 'self' dictionary is locked for writing and the 'other' dictionary is locked
+     * for reading while the update is performed.
+     *
+     * @param self Pointer to the dictionary that will receive the entries
+     * @param other Pointer to the dictionary whose entries will be copied
+     *
+     * @return true if all entries were successfully inserted or updated, false if any
+     * insertion or update operation failed
+     */
+    bool DictUpdate(Dict *self,  Dict *other);
+
+    /**
      * @brief Creates a new dictionary object with an optional initial capacity
      *
      * This function creates and initializes a new dictionary object within the specified isolate.
