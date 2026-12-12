@@ -272,7 +272,13 @@ HFunction orbiter::datatype::FunctionNew(const Function *func) {
     if (shared == nullptr)
         return {};
 
-    return MakeFunction(isolate, shared, func->closure, func->currying);
+    auto fn = MakeFunction(isolate, shared, func->closure, func->currying);
+    if (fn) {
+        fn->c_defaults = func->c_defaults;
+        fn->c_kwargs = func->c_kwargs;
+    }
+
+    return fn;
 }
 
 HOType orbiter::datatype::FunctionTypeInit(Isolate *isolate) {

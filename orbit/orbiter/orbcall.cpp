@@ -43,15 +43,36 @@ static bool IsTypeNotSelf(const Isolate *isolate, const OObject *object, const T
 }
 
 bool ArgumentBinder::CreateCurrying() {
-    HTuple defaults;
+    HDict synthesized_kwargs;
+    HTuple synthesized_defaults;
 
-    if (this->call_mode_is_nargs) {
+    if (this->call_mode_is_kwarg && !func->shared->IsKWargs()) {
+        SetTypeError(this->fiber->isolate, TypeError::Reason::NO_KWARGS,
+                     ORSTRING_TO_CSTR(this->func->shared->name));
+
+        return false;
+    }
+
+    if (this->func->shared->HasDefaultArgs()) {
+        auto *defaults = this->func->shared->defaults;
+        if (this->func->c_defaults != nullptr)
+            defaults = this->func->c_defaults;
+
         bool has_valid_defaults = false;
 
-        if (this->func->shared->HasDefaultArgs()) {
-            const auto *fn_defaults = this->func->shared->defaults;
-            for (MSize i = 0; i < fn_defaults->length; i += 2) {
-                if (DictContains(this->nargs, fn_defaults->objects[i]) == LookupResult::OK) {
+        if (this->call_mode_is_nargs) {
+            for (MSize i = 0; i < defaults->length; i += 2) {
+                if (DictContains(this->nargs, defaults->objects[i]) == LookupResult::OK) {
+                    has_valid_defaults = true;
+
+                    break;
+                }
+            }
+        }
+
+        if (!has_valid_defaults && this->call_mode_is_kwarg && this->func->shared->IsKWargs()) {
+            for (MSize i = 0; i < defaults->length; i += 2) {
+                if (DictContains(this->kwargs, defaults->objects[i]) == LookupResult::OK) {
                     has_valid_defaults = true;
 
                     break;
@@ -60,22 +81,59 @@ bool ArgumentBinder::CreateCurrying() {
         }
 
         if (has_valid_defaults) {
-            defaults = TupleNew((OObject *) this->func->shared->defaults);
-            if (!defaults)
+            synthesized_defaults = TupleNew((OObject *) defaults);
+            if (!synthesized_defaults)
                 return false;
 
-            for (MSize i = 0; i < defaults->length; i += 2) {
-                HOObject value;
-                if (DictLookup(this->nargs, defaults->objects[i], value) == LookupResult::OK)
-                    defaults->objects[i + 1] = value.get();
+            if (this->call_mode_is_nargs) {
+                for (MSize i = 0; i < synthesized_defaults->length; i += 2) {
+                    HOObject value;
+                    if (DictLookup(this->nargs, synthesized_defaults->objects[i], value) == LookupResult::OK)
+                        synthesized_defaults->objects[i + 1] = value.get();
+                }
             }
+
+            if (this->call_mode_is_kwarg && this->func->shared->IsKWargs()) {
+                for (MSize i = 0; i < synthesized_defaults->length; i += 2) {
+                    HOObject value;
+                    if (DictLookup(this->kwargs, synthesized_defaults->objects[i], value) == LookupResult::OK)
+                        synthesized_defaults->objects[i + 1] = value.get();
+                }
+            }
+        }
+    } else {
+        if (this->call_mode_is_nargs) {
+            SetTypeError(this->fiber->isolate,
+                         TypeError::Reason::NO_NAMED_ARGS,
+                         ORSTRING_TO_CSTR(this->func->shared->name));
+
+            return false;
+        }
+    }
+
+    if (this->call_mode_is_kwarg) {
+        if (func->c_kwargs != nullptr) {
+            synthesized_kwargs = DictNew((OObject *) func->c_kwargs);
+            if (!synthesized_kwargs)
+                return false;
+
+            if (!DictUpdate(synthesized_kwargs.get(), this->kwargs))
+                return false;
+        } else {
+            synthesized_kwargs = DictNew((OObject *) this->kwargs);
+            if (!synthesized_kwargs)
+                return false;
         }
     }
 
     this->fiber->vm.regs.RR.reg = (PtrSize) FunctionNew(this->func,
                                                         this->ArgsBase(),
-                                                        defaults.get(),
-                                                        this->kwargs,
+                                                        synthesized_defaults
+                                                            ? synthesized_defaults.get()
+                                                            : func->c_defaults,
+                                                        synthesized_kwargs
+                                                            ? synthesized_kwargs.get()
+                                                            : func->c_kwargs,
                                                         this->stack_args).get();
 
     this->fiber->vm.regs.SP.reg -= this->StackArgsBytes();
@@ -110,15 +168,13 @@ bool ArgumentBinder::ExpandDefaultArgs() {
         return true;
     }
 
-    const bool is_kwargs = this->call_mode_is_kwarg || this->func->c_kwargs != nullptr;
-
     const auto defaults = this->func->c_defaults != nullptr ? this->func->c_defaults : this->func->shared->defaults;
     for (MSize i = 0; i < defaults->length; i += 2) {
         HOObject out;
 
         this->stack_args += 1;
 
-        if (is_kwargs && DictLookup(this->kwargs, defaults->objects[i], out) == LookupResult::OK) {
+        if (this->call_mode_is_kwarg && DictLookup(this->kwargs, defaults->objects[i], out) == LookupResult::OK) {
             this->fiber->vm.Push(out.get());
 
             continue;
@@ -138,26 +194,37 @@ bool ArgumentBinder::ExpandDefaultArgs() {
 }
 
 bool ArgumentBinder::FinalizeKwargs() {
-    if (this->call_mode_is_kwarg) {
-        if (!this->func->shared->IsKWargs()) {
+    if (!this->func->shared->IsKWargs()) {
+        if (this->call_mode_is_kwarg) {
             SetTypeError(this->fiber->isolate, TypeError::Reason::NO_KWARGS,
                          ORSTRING_TO_CSTR(this->func->shared->name));
 
             return false;
         }
 
-        this->fiber->vm.Push((OObject *) this->kwargs);
-
         return true;
     }
 
-    if (this->func->shared->IsKWargs()) {
-        const auto dict = DictNew(this->fiber->isolate);
-        if (!dict)
+    HDict synthesized_kwargs;
+    if (this->func->c_kwargs != nullptr) {
+        // A copy: the callee may change its kwargs, the curried function must not see it
+        synthesized_kwargs = DictNew((OObject *) this->func->c_kwargs);
+        if (!synthesized_kwargs)
             return false;
 
-        this->fiber->vm.Push((OObject *) dict.get());
+        if (this->call_mode_is_kwarg && !DictUpdate(synthesized_kwargs.get(), this->kwargs))
+            return false;
+    } else if (this->call_mode_is_kwarg) {
+        this->fiber->vm.Push((OObject *) this->kwargs);
+
+        return true;
+    } else {
+        synthesized_kwargs = DictNew(this->fiber->isolate);
+        if (!synthesized_kwargs)
+            return false;
     }
+
+    this->fiber->vm.Push((OObject *) synthesized_kwargs.get());
 
     return true;
 }
@@ -236,7 +303,6 @@ void ArgumentBinder::LoadCurrying() {
 }
 
 CallResult ArgumentBinder::Bind(Fiber *fiber, Function *&func, const U16 p_count, const CallMode mode) {
-    HDict synthesized_kwargs;
     HList synthesized_rest;
 
     bool rest_edited = false;
@@ -400,20 +466,6 @@ CallResult ArgumentBinder::Bind(Fiber *fiber, Function *&func, const U16 p_count
         }
 
         this->call_mode_is_rest = true;
-    }
-    
-    if (func->c_kwargs != nullptr) {
-        if (this->call_mode_is_kwarg) {
-            synthesized_kwargs = DictNew((OObject *) func->c_kwargs);
-            if (!synthesized_kwargs)
-                goto ERROR;
-
-            if (!DictUpdate(synthesized_kwargs.get(), this->kwargs))
-                goto ERROR;
-
-            this->kwargs = synthesized_kwargs.get();
-        } else
-            this->kwargs = func->c_kwargs;
     }
 
     if (!this->ExpandDefaultArgs())
