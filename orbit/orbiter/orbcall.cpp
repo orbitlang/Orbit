@@ -2,6 +2,8 @@
 //
 // Licensed under the Apache License v2.0
 
+#include <shared_mutex>
+
 #include <orbit/orbiter/datatype/error.h>
 #include <orbit/orbiter/datatype/errors.h>
 
@@ -42,6 +44,34 @@ static bool IsTypeNotSelf(const Isolate *isolate, const OObject *object, const T
                InstanceType::CLASS];
 }
 
+/// Refuse a named argument that is not a parameter with a default: only those can be given by name. `defaults`
+/// holds the name/value pairs of the defaults.
+static bool CheckNamedArgs(Isolate *isolate, const Function *func, Dict *nargs, const Tuple *defaults) {
+    std::shared_lock lock(nargs->lock);
+
+    for (const auto *cur = nargs->dict.iter_begin; cur != nullptr; cur = cur->iter_next) {
+        bool found = false;
+
+        for (MSize i = 0; i < defaults->length && !found; i += 2) {
+            if (!EqualStrict(cur->key, defaults->objects[i], found))
+                return false;
+        }
+
+        if (!found) {
+            lock.unlock();
+            
+            SetTypeError(isolate,
+                         TypeError::Reason::UNKNOWN_NAMED_ARG,
+                         ORSTRING_TO_CSTR(func->shared->name),
+                         ORSTRING_TO_CSTR((const ORString *) cur->key));
+
+            return false;
+        }
+    }
+
+    return true;
+}
+
 bool ArgumentBinder::CreateCurrying() {
     HDict synthesized_kwargs;
     HTuple synthesized_defaults;
@@ -57,6 +87,9 @@ bool ArgumentBinder::CreateCurrying() {
         auto *defaults = this->func->shared->defaults;
         if (this->func->c_defaults != nullptr)
             defaults = this->func->c_defaults;
+
+        if (this->call_mode_is_nargs && !CheckNamedArgs(this->fiber->isolate, this->func, this->nargs, defaults))
+            return false;
 
         bool has_valid_defaults = false;
 
@@ -169,6 +202,10 @@ bool ArgumentBinder::ExpandDefaultArgs() {
     }
 
     const auto defaults = this->func->c_defaults != nullptr ? this->func->c_defaults : this->func->shared->defaults;
+
+    if (this->call_mode_is_nargs && !CheckNamedArgs(this->fiber->isolate, this->func, this->nargs, defaults))
+        return false;
+
     for (MSize i = 0; i < defaults->length; i += 2) {
         HOObject out;
 

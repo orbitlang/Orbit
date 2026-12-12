@@ -270,6 +270,7 @@ namespace orbiter::datatype {
             INIT_NO_CURRY,
             IS_NON_TYPE,
             DECORATED_FOREIGN_METHOD,
+            UNKNOWN_NAMED_ARG,
         };
 
         static constexpr const char *Details[] = {
@@ -294,6 +295,7 @@ namespace orbiter::datatype {
             (const char *) "constructor of '%s' cannot be partially applied",
             (const char *) "right-hand operand of 'is' must be a type, got '%s'",
             (const char *) "a decorator of a method of '%s' returned a method of '%s'",
+            (const char *) "'%s' got an unexpected named argument '%s'",
         };
     };
 
