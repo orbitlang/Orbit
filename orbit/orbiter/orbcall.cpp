@@ -45,8 +45,14 @@ static bool IsTypeNotSelf(const Isolate *isolate, const OObject *object, const T
 }
 
 /// Refuse a named argument that is not a parameter with a default: only those can be given by name. `defaults`
-/// holds the name/value pairs of the defaults.
+/// holds the name/value pairs of the defaults, nullptr for a function without any.
 static bool CheckNamedArgs(Isolate *isolate, const Function *func, Dict *nargs, const Tuple *defaults) {
+    if (defaults == nullptr) {
+        SetTypeError(isolate, TypeError::Reason::NO_NAMED_ARGS, ORSTRING_TO_CSTR(func->shared->name));
+
+        return false;
+    }
+
     std::shared_lock lock(nargs->lock);
 
     for (const auto *cur = nargs->dict.iter_begin; cur != nullptr; cur = cur->iter_next) {
@@ -59,7 +65,7 @@ static bool CheckNamedArgs(Isolate *isolate, const Function *func, Dict *nargs, 
 
         if (!found) {
             lock.unlock();
-            
+
             SetTypeError(isolate,
                          TypeError::Reason::UNKNOWN_NAMED_ARG,
                          ORSTRING_TO_CSTR(func->shared->name),
@@ -72,216 +78,16 @@ static bool CheckNamedArgs(Isolate *isolate, const Function *func, Dict *nargs, 
     return true;
 }
 
-bool ArgumentBinder::CreateCurrying() {
-    HDict synthesized_kwargs;
-    HTuple synthesized_defaults;
-
-    if (this->call_mode_is_kwarg && !func->shared->IsKWargs()) {
-        SetTypeError(this->fiber->isolate, TypeError::Reason::NO_KWARGS,
-                     ORSTRING_TO_CSTR(this->func->shared->name));
+bool ArgumentBinder::CheckNames() const {
+    if (this->call_mode_is_kwarg && !this->func->shared->IsKWargs()) {
+        SetTypeError(this->fiber->isolate, TypeError::Reason::NO_KWARGS, ORSTRING_TO_CSTR(this->func->shared->name));
 
         return false;
     }
 
-    if (this->func->shared->HasDefaultArgs()) {
-        auto *defaults = this->func->shared->defaults;
-        if (this->func->c_defaults != nullptr)
-            defaults = this->func->c_defaults;
-
-        if (this->call_mode_is_nargs && !CheckNamedArgs(this->fiber->isolate, this->func, this->nargs, defaults))
-            return false;
-
-        bool has_valid_defaults = false;
-
-        if (this->call_mode_is_nargs) {
-            for (MSize i = 0; i < defaults->length; i += 2) {
-                if (DictContains(this->nargs, defaults->objects[i]) == LookupResult::OK) {
-                    has_valid_defaults = true;
-
-                    break;
-                }
-            }
-        }
-
-        if (!has_valid_defaults && this->call_mode_is_kwarg && this->func->shared->IsKWargs()) {
-            for (MSize i = 0; i < defaults->length; i += 2) {
-                if (DictContains(this->kwargs, defaults->objects[i]) == LookupResult::OK) {
-                    has_valid_defaults = true;
-
-                    break;
-                }
-            }
-        }
-
-        if (has_valid_defaults) {
-            synthesized_defaults = TupleNew((OObject *) defaults);
-            if (!synthesized_defaults)
-                return false;
-
-            if (this->call_mode_is_nargs) {
-                for (MSize i = 0; i < synthesized_defaults->length; i += 2) {
-                    HOObject value;
-                    if (DictLookup(this->nargs, synthesized_defaults->objects[i], value) == LookupResult::OK)
-                        synthesized_defaults->objects[i + 1] = value.get();
-                }
-            }
-
-            if (this->call_mode_is_kwarg && this->func->shared->IsKWargs()) {
-                for (MSize i = 0; i < synthesized_defaults->length; i += 2) {
-                    HOObject value;
-                    if (DictLookup(this->kwargs, synthesized_defaults->objects[i], value) == LookupResult::OK)
-                        synthesized_defaults->objects[i + 1] = value.get();
-                }
-            }
-        }
-    } else {
-        if (this->call_mode_is_nargs) {
-            SetTypeError(this->fiber->isolate,
-                         TypeError::Reason::NO_NAMED_ARGS,
-                         ORSTRING_TO_CSTR(this->func->shared->name));
-
-            return false;
-        }
-    }
-
-    if (this->call_mode_is_kwarg) {
-        if (func->c_kwargs != nullptr) {
-            synthesized_kwargs = DictNew((OObject *) func->c_kwargs);
-            if (!synthesized_kwargs)
-                return false;
-
-            if (!DictUpdate(synthesized_kwargs.get(), this->kwargs))
-                return false;
-        } else {
-            synthesized_kwargs = DictNew((OObject *) this->kwargs);
-            if (!synthesized_kwargs)
-                return false;
-        }
-    }
-
-    this->fiber->vm.regs.RR.reg = (PtrSize) FunctionNew(this->func,
-                                                        this->ArgsBase(),
-                                                        synthesized_defaults
-                                                            ? synthesized_defaults.get()
-                                                            : func->c_defaults,
-                                                        synthesized_kwargs
-                                                            ? synthesized_kwargs.get()
-                                                            : func->c_kwargs,
-                                                        this->stack_args).get();
-
-    this->fiber->vm.regs.SP.reg -= this->StackArgsBytes();
-
-    return true;
-}
-
-bool ArgumentBinder::EnsureStack() const {
-    U32 stack_size_required = 0;
-
-    if (this->func->shared->IsInterpreted())
-        stack_size_required = kStackPrologueOffset
-                              + (this->func->shared->code->stack_size * sizeof(void *))
-                              + (2 * sizeof(void *));
-
-    if (this->func->shared->HasDefaultArgs())
-        stack_size_required += (this->func->shared->defaults->length / 2) * sizeof(void *);
-
-    return this->fiber->vm.stack.Check(this->fiber->isolate, this->fiber->vm.regs.SP.reg, stack_size_required);
-}
-
-bool ArgumentBinder::ExpandDefaultArgs() {
-    if (!this->func->shared->HasDefaultArgs()) {
-        if (this->call_mode_is_nargs) {
-            SetTypeError(this->fiber->isolate,
-                         TypeError::Reason::NO_NAMED_ARGS,
-                         ORSTRING_TO_CSTR(this->func->shared->name));
-
-            return false;
-        }
-
-        return true;
-    }
-
-    const auto defaults = this->func->c_defaults != nullptr ? this->func->c_defaults : this->func->shared->defaults;
-
-    if (this->call_mode_is_nargs && !CheckNamedArgs(this->fiber->isolate, this->func, this->nargs, defaults))
-        return false;
-
-    for (MSize i = 0; i < defaults->length; i += 2) {
-        HOObject out;
-
-        this->stack_args += 1;
-
-        if (this->call_mode_is_kwarg && DictLookup(this->kwargs, defaults->objects[i], out) == LookupResult::OK) {
-            this->fiber->vm.Push(out.get());
-
-            continue;
-        }
-
-        if (this->call_mode_is_nargs && DictLookup(this->nargs, defaults->objects[i], out) == LookupResult::OK) {
-            this->fiber->vm.Push(out.get());
-
-            continue;
-        }
-
-        // Push default
-        this->fiber->vm.Push(defaults->objects[i + 1]);
-    }
-
-    return true;
-}
-
-bool ArgumentBinder::FinalizeKwargs() {
-    if (!this->func->shared->IsKWargs()) {
-        if (this->call_mode_is_kwarg) {
-            SetTypeError(this->fiber->isolate, TypeError::Reason::NO_KWARGS,
-                         ORSTRING_TO_CSTR(this->func->shared->name));
-
-            return false;
-        }
-
-        return true;
-    }
-
-    HDict synthesized_kwargs;
-    if (this->func->c_kwargs != nullptr) {
-        // A copy: the callee may change its kwargs, the curried function must not see it
-        synthesized_kwargs = DictNew((OObject *) this->func->c_kwargs);
-        if (!synthesized_kwargs)
-            return false;
-
-        if (this->call_mode_is_kwarg && !DictUpdate(synthesized_kwargs.get(), this->kwargs))
-            return false;
-    } else if (this->call_mode_is_kwarg) {
-        this->fiber->vm.Push((OObject *) this->kwargs);
-
-        return true;
-    } else {
-        synthesized_kwargs = DictNew(this->fiber->isolate);
-        if (!synthesized_kwargs)
-            return false;
-    }
-
-    this->fiber->vm.Push((OObject *) synthesized_kwargs.get());
-
-    return true;
-}
-
-bool ArgumentBinder::FinalizeRestArgs() {
-    if (this->call_mode_is_rest) {
-        this->fiber->vm.Push((OObject *) this->rest);
-
-        return true;
-    }
-
-    if (this->func->shared->IsVariadic()) {
-        const auto list = ListNew(this->fiber->isolate, 0);
-        if (!list)
-            return false;
-
-        this->fiber->vm.Push((OObject *) list.get());
-    }
-
-    return true;
+    // Currying copies the defaults but keeps their names: the declared ones are enough to check against
+    return !this->call_mode_is_nargs
+           || CheckNamedArgs(this->fiber->isolate, this->func, this->nargs, this->func->shared->defaults);
 }
 
 bool ArgumentBinder::CheckReceiver() const {
@@ -314,6 +120,121 @@ bool ArgumentBinder::CheckReceiver() const {
     return false;
 }
 
+bool ArgumentBinder::CreateCurrying() const {
+    const auto *defaults = this->Defaults();
+
+    // The values this call gives by name go in a copy of the defaults, made at the first one found
+    HTuple named_defaults;
+
+    for (MSize i = 0; defaults != nullptr && i < defaults->length; i += 2) {
+        HOObject value;
+
+        if (!this->LookupNamed(defaults->objects[i], value))
+            continue;
+
+        if (!named_defaults) {
+            named_defaults = TupleNew((OObject *) defaults);
+            if (!named_defaults)
+                return false;
+        }
+
+        named_defaults->objects[i + 1] = value.get();
+    }
+
+    HDict kwargs;
+
+    if (this->call_mode_is_kwarg) {
+        kwargs = this->CopyKwargs();
+        if (!kwargs)
+            return false;
+    }
+
+    const auto curried = FunctionNew(this->func,
+                                     this->ArgsBase(),
+                                     named_defaults ? named_defaults.get() : this->func->c_defaults,
+                                     kwargs ? kwargs.get() : this->func->c_kwargs,
+                                     this->stack_args);
+    if (!curried)
+        return false;
+
+    this->fiber->vm.regs.RR.reg = (PtrSize) curried.get();
+    this->fiber->vm.regs.SP.reg = this->base_sp;
+
+    return true;
+}
+
+bool ArgumentBinder::EnsureStack() const {
+    U32 stack_size_required = 0;
+
+    if (this->func->shared->IsInterpreted())
+        stack_size_required = kStackPrologueOffset
+                              + (this->func->shared->code->stack_size * sizeof(void *))
+                              + (2 * sizeof(void *));
+
+    if (this->func->shared->HasDefaultArgs())
+        stack_size_required += (this->func->shared->defaults->length / 2) * sizeof(void *);
+
+    return this->fiber->vm.stack.Check(this->fiber->isolate, this->fiber->vm.regs.SP.reg, stack_size_required);
+}
+
+bool ArgumentBinder::FinalizeKwargs() const {
+    if (!this->func->shared->IsKWargs())
+        return true;
+
+    // The call's own Dict goes as it is. One kept by currying goes as a copy: the callee may change it, the curried
+    // function must not see that
+    if (this->call_mode_is_kwarg && this->func->c_kwargs == nullptr) {
+        this->fiber->vm.Push((OObject *) this->kwargs);
+
+        return true;
+    }
+
+    const auto kwargs = this->CopyKwargs();
+    if (!kwargs)
+        return false;
+
+    this->fiber->vm.Push((OObject *) kwargs.get());
+
+    return true;
+}
+
+bool ArgumentBinder::FinalizeRestArgs() const {
+    if (this->call_mode_is_rest) {
+        this->fiber->vm.Push((OObject *) this->rest);
+
+        return true;
+    }
+
+    if (this->func->shared->IsVariadic()) {
+        const auto list = ListNew(this->fiber->isolate, 0);
+        if (!list)
+            return false;
+
+        this->fiber->vm.Push((OObject *) list.get());
+    }
+
+    return true;
+}
+
+bool ArgumentBinder::LookupNamed(OObject *name, HOObject &out) const {
+    // Within one call, a key of the kwargs Dict wins over a named argument
+    if (this->call_mode_is_kwarg && DictLookup(this->kwargs, name, out) == LookupResult::OK)
+        return true;
+
+    return this->call_mode_is_nargs && DictLookup(this->nargs, name, out) == LookupResult::OK;
+}
+
+HDict ArgumentBinder::CopyKwargs() const {
+    auto kwargs = this->func->c_kwargs != nullptr
+                      ? DictNew((OObject *) this->func->c_kwargs)
+                      : DictNew(this->fiber->isolate);
+
+    if (kwargs && this->call_mode_is_kwarg && !DictUpdate(kwargs.get(), this->kwargs))
+        return {};
+
+    return kwargs;
+}
+
 void ArgumentBinder::DropReceiver() {
     const auto args = this->ArgsBase();
 
@@ -324,28 +245,37 @@ void ArgumentBinder::DropReceiver() {
     this->fiber->vm.regs.SP.reg -= sizeof(void *);
 }
 
+void ArgumentBinder::ExpandDefaultArgs() {
+    const auto *defaults = this->Defaults();
+    if (defaults == nullptr)
+        return;
+
+    for (MSize i = 0; i < defaults->length; i += 2) {
+        HOObject value;
+
+        this->fiber->vm.Push(this->LookupNamed(defaults->objects[i], value) ? value.get() : defaults->objects[i + 1]);
+    }
+
+    this->stack_args += defaults->length / 2;
+}
+
 void ArgumentBinder::LoadCurrying() {
     const auto args = this->ArgsBase();
 
     const auto offset = this->func->currying->length;
 
-    for (auto i = (int) this->stack_args - 1; i >= 0; i--)
+    for (int i = this->stack_args - 1; i >= 0; i--)
         args[offset + i] = args[i];
 
-    for (MSize i = 0; i < this->func->currying->length; i++)
+    for (MSize i = 0; i < offset; i++)
         args[i] = this->func->currying->objects[i];
 
-    this->stack_args += this->func->currying->length;
-    this->fiber->vm.regs.SP.reg += (offset * sizeof(void *));
+    this->stack_args += offset;
+    this->fiber->vm.regs.SP.reg += offset * sizeof(void *);
 }
 
 CallResult ArgumentBinder::Bind(Fiber *fiber, Function *&func, const U16 p_count, const CallMode mode) {
     HList synthesized_rest;
-
-    bool rest_edited = false;
-    bool currying_pushed = false;
-
-    auto total_args = p_count;
 
     auto *callee = ResolveCallable(fiber->isolate, func);
     if (callee == nullptr) {
@@ -366,25 +296,24 @@ CallResult ArgumentBinder::Bind(Fiber *fiber, Function *&func, const U16 p_count
     this->call_mode_is_nargs = ENUMBITMASK_ISTRUE(mode, CallMode::NARGS);
     this->call_mode_is_rest = ENUMBITMASK_ISTRUE(mode, CallMode::REST_ARG);
 
+    const auto *shared = callee->shared;
+    const MSize arity = shared->arity;
+    const MSize rest_length = this->call_mode_is_rest ? this->rest->length : 0;
+
     // A selector call pushes its base as the receiver. A callee that is not a method takes none, and a type used as
     // selector is not a receiver either (`Type.method(obj)`, where obj is) unless the method belongs to a metatype:
     // then the slot is removed and the explicit arguments move down
     if (ENUMBITMASK_ISTRUE(mode, CallMode::METHOD)
-        && (!this->func->shared->IsMethod()
-            || IsTypeNotSelf(fiber->isolate, *this->ArgsBase(), this->func->shared->owner_type)))
+        && (!shared->IsMethod() || IsTypeNotSelf(fiber->isolate, *this->ArgsBase(), shared->owner_type)))
         this->DropReceiver();
 
-    // A method is checked in every call mode, before a partial application can bind its self
-    if (!this->CheckReceiver()) {
-        fiber->vm.regs.SP.reg -= (this->stack_args * sizeof(void *));
-
-        return CallResult::ERROR;
-    }
-
-    // The bottom of the region the CALLEE owns, fixed before anything pushes:
-    // a receiver slot may already have been removed above, and every later
-    // push happens above this point.
+    // The bottom of the region the CALLEE owns, fixed before anything pushes: a receiver slot may already have been
+    // removed above, and every later push happens above this point
     this->base_sp = fiber->vm.regs.SP.reg - (this->stack_args * sizeof(void *));
+
+    // A method is checked in every call mode, before a partial application can bind its self
+    if (!this->CheckReceiver())
+        goto ERROR;
 
     if (!this->EnsureStack()) {
         ErrorSet(fiber->isolate,
@@ -395,18 +324,18 @@ CallResult ArgumentBinder::Bind(Fiber *fiber, Function *&func, const U16 p_count
         goto ERROR;
     }
 
-    total_args = this->stack_args;
-    if (this->func->currying != nullptr)
-        total_args += this->func->currying->length;
+    // Names and *kwargs are checked the same way whether the call runs the function or curries it
+    if (!this->CheckNames())
+        goto ERROR;
 
-    if (total_args < this->func->shared->arity) {
-        const MSize args_diff = this->func->shared->arity - total_args;
+    {
+        const MSize curried = callee->currying != nullptr ? callee->currying->length : 0;
+        const MSize given = this->stack_args + curried;
 
-        if (!this->call_mode_is_rest || this->rest->length < args_diff) {
-            if (this->func->shared->IsInit()) {
-                SetTypeError(fiber->isolate,
-                             TypeError::Reason::INIT_NO_CURRY,
-                             this->func->shared->owner_type->name);
+        // Too few arguments, even counting the rest List: a partial application
+        if (given + rest_length < arity) {
+            if (shared->IsInit()) {
+                SetTypeError(fiber->isolate, TypeError::Reason::INIT_NO_CURRY, shared->owner_type->name);
 
                 goto ERROR;
             }
@@ -417,96 +346,53 @@ CallResult ArgumentBinder::Bind(Fiber *fiber, Function *&func, const U16 p_count
             return CallResult::DONE;
         }
 
-        if (!this->func->shared->IsVariadic() && this->rest->length > args_diff) {
+        if (given + rest_length > arity && !shared->IsVariadic()) {
             SetTypeError(fiber->isolate,
                          TypeError::Reason::TOO_MANY_ARGS,
-                         ORSTRING_TO_CSTR(this->func->shared->name),
-                         (int) this->func->shared->arity,
-                         (int) (this->stack_args + this->rest->length));
+                         ORSTRING_TO_CSTR(shared->name),
+                         (int) arity,
+                         (int) (given + rest_length));
 
             goto ERROR;
         }
 
-        if (this->func->currying != nullptr) {
+        if (curried > 0)
             this->LoadCurrying();
 
-            currying_pushed = true;
-        }
+        // The rest List first fills the required parameters still missing
+        const MSize from_rest = given < arity ? arity - given : 0;
 
-        for (MSize i = 0; i < args_diff; i++) {
+        for (MSize i = 0; i < from_rest; i++)
             fiber->vm.Push(this->rest->objects[i]);
 
-            this->stack_args += 1;
-        }
+        this->stack_args += from_rest;
 
-        if (this->func->shared->IsVariadic()) {
-            synthesized_rest = ListNew(fiber->isolate, this->rest->length - args_diff);
-            if (!synthesized_rest)
-                goto ERROR;
+        // A variadic function gets a new List with the positional arguments beyond the arity, then what is left of
+        // the rest List. Any other function has nothing left to take, and no rest slot is pushed for it
+        if (shared->IsVariadic() && given + rest_length > arity) {
+            const MSize excess_on_stack = given > arity ? given - arity : 0;
 
-            ListExtend(synthesized_rest.get(), this->rest->objects + args_diff, this->rest->length - args_diff);
-
-            this->rest = synthesized_rest.get();
-
-            rest_edited = true;
-        } else {
-            // The list was fully consumed into the declared parameters (reaching
-            // here means rest->length == args_diff: a shorter list took the
-            // currying path above, a longer one already errored) and there is no
-            // variadic parameter to receive a remainder. Clearing the flag stops
-            // FinalizeRestArgs from pushing the spent list a second time, which
-            // would both misbind the callee and leave SP off by one slot, since
-            // that push is not counted in stack_args.
-            this->call_mode_is_rest = false;
-        }
-    }
-
-    if (!currying_pushed && this->func->currying != nullptr)
-        this->LoadCurrying();
-
-    if (this->call_mode_is_rest)
-        total_args += this->rest->length;
-
-    if (total_args > this->func->shared->arity) {
-        if (!this->func->shared->IsVariadic()) {
-            SetTypeError(fiber->isolate,
-                         TypeError::Reason::TOO_MANY_ARGS,
-                         ORSTRING_TO_CSTR(this->func->shared->name),
-                         (int) this->func->shared->arity,
-                         (int) total_args);
-
-            goto ERROR;
-        }
-
-        if (!rest_edited) {
-            const auto excess_on_stack = this->stack_args > this->func->shared->arity
-                                             ? this->stack_args - this->func->shared->arity
-                                             : 0;
-
-            const auto rest_len = this->call_mode_is_rest ? this->rest->length : 0;
-
-            synthesized_rest = ListNew(fiber->isolate, excess_on_stack + rest_len);
+            synthesized_rest = ListNew(fiber->isolate, excess_on_stack + rest_length - from_rest);
             if (!synthesized_rest)
                 goto ERROR;
 
             if (excess_on_stack > 0) {
                 ListExtend(synthesized_rest.get(), this->StackTop(excess_on_stack), excess_on_stack);
 
-                this->fiber->vm.regs.SP.reg -= excess_on_stack * sizeof(void *);
+                fiber->vm.regs.SP.reg -= excess_on_stack * sizeof(void *);
                 this->stack_args -= excess_on_stack;
             }
 
-            if (this->call_mode_is_rest)
-                ListExtend(synthesized_rest.get(), (OObject *) this->rest);
+            if (rest_length > from_rest)
+                ListExtend(synthesized_rest.get(), this->rest->objects + from_rest, rest_length - from_rest);
 
             this->rest = synthesized_rest.get();
-        }
-
-        this->call_mode_is_rest = true;
+            this->call_mode_is_rest = true;
+        } else
+            this->call_mode_is_rest = false;
     }
 
-    if (!this->ExpandDefaultArgs())
-        goto ERROR;
+    this->ExpandDefaultArgs();
 
     if (!this->FinalizeRestArgs())
         goto ERROR;

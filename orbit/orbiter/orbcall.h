@@ -30,17 +30,21 @@ namespace orbiter {
         bool call_mode_is_nargs = false;
         bool call_mode_is_rest = false;
 
-        bool CreateCurrying();
+        [[nodiscard]] bool CheckNames() const;
+
+        [[nodiscard]] bool CheckReceiver() const;
+
+        [[nodiscard]] bool CreateCurrying() const;
 
         [[nodiscard]] bool EnsureStack() const;
 
-        bool ExpandDefaultArgs();
+        [[nodiscard]] bool FinalizeKwargs() const;
 
-        bool FinalizeKwargs();
+        [[nodiscard]] bool FinalizeRestArgs() const;
 
-        bool FinalizeRestArgs();
+        [[nodiscard]] bool LookupNamed(datatype::OObject *name, datatype::HOObject &out) const;
 
-        [[nodiscard]] bool CheckReceiver() const;
+        [[nodiscard]] datatype::HDict CopyKwargs() const;
 
         /**
          * @brief Retrieves a pointer to the top of the VM stack, adjusted by the specified number of slots.
@@ -56,7 +60,8 @@ namespace orbiter {
          *         This pointer is adjusted by the given number of slots.
          */
         [[nodiscard]] datatype::OObject **StackTop(const MSize slots) const noexcept {
-            return (datatype::OObject **) ((this->fiber->vm.stack.stack + this->fiber->vm.regs.SP.reg) - (slots * sizeof(void *)));
+            return (datatype::OObject **) ((this->fiber->vm.stack.stack + this->fiber->vm.regs.SP.reg)
+                                           - (slots * sizeof(void *)));
         }
 
         /**
@@ -73,7 +78,13 @@ namespace orbiter {
             return this->StackTop(this->stack_args);
         }
 
+        [[nodiscard]] const datatype::Tuple *Defaults() const noexcept {
+            return this->func->c_defaults != nullptr ? this->func->c_defaults : this->func->shared->defaults;
+        }
+
         void DropReceiver();
+
+        void ExpandDefaultArgs();
 
         void LoadCurrying();
 
