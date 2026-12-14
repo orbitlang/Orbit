@@ -1,0 +1,45 @@
+# PoC named-arg-not-a-default — VM-029: on a function with defaults, a named
+# argument that is not one of them (a required parameter, or a name the
+# function does not have) is ignored without an error.
+#
+# Only a parameter with a default can be given by name. On a function without
+# defaults any name is refused ("does not accept named arguments"); on one with
+# defaults, ArgumentBinder::ExpandDefaultArgs looks up the default names only,
+# and the other names of the dict are dropped. A curried call drops them too.
+#
+# A runtime test: prints "ALL TESTS PASSED" only when every check matches.
+# EXPECT: contains: ALL TESTS PASSED
+
+import "io"
+
+var fails = 0
+
+func check(name, got, expected) {
+    if got == expected {
+        io.print("OK   ", name)
+    } else {
+        io.print("FAIL ", name, "-- got:", got, "expected:", expected)
+        fails += 1
+    }
+}
+
+func kind(r) {
+    return r ? "accepted" : r.unwrap_err().kind
+}
+
+func g(a, b) { return [a, b] }
+func t(a, b, c=5) { return [a, b, c] }
+
+check("control: a name on a function without defaults", kind(trap g(1, 2, z=9)), @TypeError)
+check("control: a named default", t(1, 2, c=9), [1, 2, 9])
+check("an unknown name on a function with defaults", kind(trap t(1, 2, z=9)), @TypeError)
+check("a required parameter by name", kind(trap t(1, 2, b=9)), @TypeError)
+check("an unknown name next to a default", kind(trap t(1, 2, c=9, z=9)), @TypeError)
+check("an unknown name on a curried call", kind(trap t(1, z=9)(2)), @TypeError)
+check("a required parameter by name, curried", kind(trap t(1, b=2)), @TypeError)
+
+if fails == 0 {
+    io.print("ALL TESTS PASSED")
+} else {
+    io.print(fails, "TEST(S) FAILED")
+}

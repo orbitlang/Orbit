@@ -1,0 +1,40 @@
+# PoC PARSE-023 — two anonymous functions in one scope compile.
+#
+# MakeFuncName counts anonymous functions on the context ParseFunction has
+# just pushed for the function being parsed, so the count is always 0: every
+# anonymous function is named `func$0`, and the second one declared in the
+# same scope aborts the compile with "symbol already exists".
+#
+# A runtime test: prints "ALL TESTS PASSED" only when every check matches.
+# EXPECT: contains: ALL TESTS PASSED
+
+import "io"
+
+var fails = 0
+
+func check(name, got, expected) {
+    if got == expected {
+        io.print("OK   ", name)
+    } else {
+        io.print("FAIL ", name, "-- got:", got, "expected:", expected)
+        fails += 1
+    }
+}
+
+func apply(f) { return f() }
+
+check("two in the module scope", [apply(func() { return 1 }), apply(func() { return 2 })], [1, 2])
+
+func two_in_a_function() {
+    a := func() { return 1 }
+    b := func() { return 2 }
+    return a() + b()
+}
+
+check("two in a function", two_in_a_function(), 3)
+
+if fails == 0 {
+    io.print("ALL TESTS PASSED")
+} else {
+    io.print(fails, "TEST(S) FAILED")
+}

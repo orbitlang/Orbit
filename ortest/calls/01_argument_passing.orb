@@ -9,8 +9,9 @@
 # Two language rules this pins down:
 #
 #   - defaults are NOT positional (by design): `f(1, 2)` on `func f(a, b=9)` is
-#     an arity error, the default is set by NAME (`f(1, b=2)`). Only a variadic
-#     parameter absorbs extra positional arguments;
+#     an arity error, the default is set by NAME (`f(1, b=2)`), and a name that
+#     is not a default is refused. Only a variadic parameter absorbs extra
+#     positional arguments;
 #   - a spread into a NON-variadic callee is consumed entirely by the declared
 #     parameters -- the list must not also arrive as an extra argument.
 #
@@ -64,6 +65,10 @@ check("named order irrelevant", def3(1, c=9, b=8), "1,8,9")
 r_pos_default := trap def3(1, 2)
 check("default not positional", r_pos_default.unwrap_or("ARITY-ERR"), "ARITY-ERR")
 
+# only a parameter with a default can be named: any other name is refused
+check("unknown name refused", (trap def3(1, z=9)).unwrap_or("NAME-ERR"), "NAME-ERR")
+check("required parameter by name refused", (trap def3(1, a=9)).unwrap_or("NAME-ERR"), "NAME-ERR")
+
 # ---------------------------------------------------------------------------
 # Variadic (rest) parameter
 # ---------------------------------------------------------------------------
@@ -93,6 +98,37 @@ check("spread exact into variadic", var1(one_item...), "5|[]")
 
 # the spread source must not be mutated by the call
 check("spread source intact", tostr(three_items), "[1, 2, 3]")
+
+# an empty spread after every parameter adds nothing: no extra slot, and a
+# variadic callee gets a List of its own, not the caller's
+check("empty spread after the parameters", pos2(1, 2, []...), "1,2")
+
+func grow(...rest) {
+    rest.append(9)
+    return rest
+}
+
+none := []
+grow(none...)
+check("empty spread source intact", tostr(none), "[]")
+
+# a spread longer than 16 bits can count: the extra positional argument still
+# goes to the rest, and a callee without one still refuses the call
+func head3(a, ...rest) {
+    return tostr(a) + "," + tostr(rest[0]) + "," + tostr(rest[1])
+}
+
+func only(a) {
+    return a
+}
+
+big := []
+loop i := 0; i < 65535; i += 1 {
+    big.append(i + 100)
+}
+
+check("spread of 65,535 into variadic", head3(1, 2, big...), "1,2,100")
+check("spread of 65,535 refused", (trap only(1, 2, big...)).unwrap_or("ARITY-ERR"), "ARITY-ERR")
 
 # ---------------------------------------------------------------------------
 # Keyword arguments

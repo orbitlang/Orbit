@@ -1,0 +1,109 @@
+# Calls suite 03 -- currying with named arguments and *kwargs.
+#
+# A call with too few positional arguments returns a partial application that
+# keeps everything the call gave: the positionals, the defaults set by name and
+# the `*kwargs` dict. The final call sees them as if they had been passed to it.
+#
+# Rules this pins down:
+#
+#   - the last value given for a name wins: a later call overrides what an
+#     earlier curried call bound, which overrides the declared default;
+#   - within one call, `*kwargs` wins over a named argument;
+#   - what a curried function keeps adds up across a chain of curried calls;
+#   - each call gets its own copy of the kept kwargs: a callee that changes its
+#     kwargs does not change the curried function;
+#   - a curried call is checked as the full call would be: `*kwargs` on a
+#     function without them, or a named argument on a function without
+#     defaults, is a TypeError at once.
+#
+# EXPECT: contains: ALL TESTS PASSED
+
+import "io"
+
+var fails = 0
+
+func check(name, got, expected) {
+    if got == expected {
+        io.print("OK   ", name)
+    } else {
+        io.print("FAIL ", name, "-- got:", got, "expected:", expected)
+        fails += 1
+    }
+}
+
+func kind(r) {
+    return r ? "accepted" : r.unwrap_err().kind
+}
+
+func g(a, b, c=5) { return [a, b, c] }
+func h(a, b, c=5, *kw) { return [a, b, c, kw] }
+func two(a, b, c=5, d=6) { return [a, b, c, d] }
+
+# ---------------------------------------------------------------------------
+# What a curried call keeps
+# ---------------------------------------------------------------------------
+check("named default kept", g(1, c=9)(2), [1, 2, 9])
+check("named default before any positional", g(c=9)(1, 2), [1, 2, 9])
+check("named default through two curried calls", g(c=9)(1)(2), [1, 2, 9])
+check("named defaults from two curried calls add up", two(c=9)(1, d=8)(2), [1, 2, 9, 8])
+check("kwargs kept", h(1, *{"x": 1})(2)[3], {"x": 1})
+check("kwargs bind a default", h(1, *{"c": 7})(2)[2], 7)
+
+chained := h(1, *{"x": 1})(*{"y": 2})(2)[3]
+check("kwargs from two curried calls add up", chained, {"x": 1, "y": 2})
+
+# ---------------------------------------------------------------------------
+# Precedence: the last value wins
+# ---------------------------------------------------------------------------
+check("later named over earlier named", g(c=8)(1, c=9)(2), [1, 2, 9])
+check("later named over earlier kwargs", h(1, *{"c": 7})(2, c=9)[2], 9)
+check("later kwargs over earlier named", h(c=9)(1, *{"c": 7})(2)[2], 7)
+check("later named over earlier kwargs merged with new ones", h(1, *{"c": 7})(2, c=9, *{"x": 1})[2], 9)
+check("within one call kwargs over named", h(1, 2, c=9, *{"c": 7})[2], 7)
+
+# ---------------------------------------------------------------------------
+# A curried function is reusable
+# ---------------------------------------------------------------------------
+base := g(c=9)
+check("first use", base(1, 2), [1, 2, 9])
+check("second use unchanged", base(3, 4), [3, 4, 9])
+
+func mark(a, b, *kw) {
+    seen := "seen" in kw
+    kw["seen"] = true
+    return seen
+}
+
+marked := mark(1, *{"x": 1})
+check("callee changing its kwargs", [marked(2), marked(3)], [false, false])
+
+# a pre-configured decorator: curried waiting for the function
+func times(f, n=2) {
+    return func(x) { return f(x) * n }
+}
+
+by7 := times(n=7)
+
+@[by7]
+func inc(x) { return x + 1 }
+
+@[by7]
+func dbl(x) { return x * 2 }
+
+check("pre-configured decorator", inc(1), 14)
+check("reused on a second function", dbl(1), 14)
+
+# ---------------------------------------------------------------------------
+# Checked as the full call would be
+# ---------------------------------------------------------------------------
+func k(a, b, *kw) { return [a, b, kw] }
+
+check("kwargs refused by a function without them", kind(trap g(1, *{"c": 7})), @TypeError)
+check("named refused by a function without defaults", kind(trap k(z=3)), @TypeError)
+check("full call agrees", kind(trap k(1, 2, z=3)), @TypeError)
+
+if fails == 0 {
+    io.print("ALL TESTS PASSED")
+} else {
+    io.print(fails, "TEST(S) FAILED")
+}

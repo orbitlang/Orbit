@@ -1,0 +1,51 @@
+# PoC LIST-001 — two empty Lists compare equal every time.
+#
+# ListEqual sets its result only when the lengths differ or an element
+# differs: with two Lists of the same length and no element, the caller reads
+# a bool it never set, and `[] == []` is false now and then.
+#
+# A runtime test: prints "ALL TESTS PASSED" only when every check matches.
+# EXPECT: contains: ALL TESTS PASSED
+
+import "io"
+
+var fails = 0
+
+func check(name, got, expected) {
+    if got == expected {
+        io.print("OK   ", name)
+    } else {
+        io.print("FAIL ", name, "-- got:", got, "expected:", expected)
+        fails += 1
+    }
+}
+
+func build(kind) {
+    if kind == 1 {
+        return [1]
+    }
+    if kind == 2 {
+        return {}
+    }
+    return []
+}
+
+func count_unequal(kind) {
+    unequal := 0
+    loop i := 0; i < 1000; i += 1 {
+        if !(build(kind) == build(kind)) {
+            unequal += 1
+        }
+    }
+    return unequal
+}
+
+check("control: equal one-element Lists", count_unequal(1), 0)
+check("control: equal empty Dicts", count_unequal(2), 0)
+check("equal empty Lists", count_unequal(0), 0)
+
+if fails == 0 {
+    io.print("ALL TESTS PASSED")
+} else {
+    io.print(fails, "TEST(S) FAILED")
+}

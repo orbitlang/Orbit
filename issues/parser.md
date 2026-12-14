@@ -1,7 +1,7 @@
 # parser — bug report
 
 **Component:** `orbit/liftoff/parser` (parser.cpp, parser.h, context.h, ast.h) · **ID prefix:** `PARSE`
-**PoCs:** [`poc/parser/`](poc/parser/) · **Last reviewed:** 2026-08-31
+**PoCs:** [`poc/parser/`](poc/parser/) · **Last reviewed:** 2026-12-12
 **Status:** OPEN · PARTIAL · FIXED · WONTFIX — see [GUIDE.md](GUIDE.md).
 
 > Findings marked **[confirmed]** were reproduced against the current
@@ -248,14 +248,32 @@ overhaul planned later.
 
 ---
 
-## PARSE-023 — Anonymous function names collide across contexts
-**Severity:** Info · **Status:** OPEN · **Location:** `parser.cpp:2398-2404` + `context.h:28`
+## PARSE-023 — Two anonymous functions in one scope abort the compile: every anonymous function is named `func$0`
+**Severity:** High (compile abort on ordinary code) · **Status:** OPEN · **Location:** `orbit/liftoff/parser/parser.cpp:2682` (`MakeFuncName`), `parser.cpp:2353` (`ParseFunction`), `context.h:28`
 
-`MakeFuncName` uses `context_->anon_count++`, but `anon_count` lives on each
-`Context` and every function/class pushes a fresh one — two anonymous
-functions in different enclosing functions are both named `func$0`. Fine while
-names are scope-local; a problem if codegen ever assumes global uniqueness
-(e.g. symbol dumps, debug info).
+`MakeFuncName` uses `context_->anon_count++`, but `ParseFunction` pushes the
+function's own `Context` before it names the function, so the count is read
+from a context that has just been created: it is always 0, and every anonymous
+function is named `func$0`. The name is then declared in the enclosing scope
+(`DeclareSymbolScope`), so the second anonymous function of a scope aborts the
+compile:
+
+```orbit
+apply(func() { return 1 })
+apply(func() { return 2 })   // Assertion failed in Compile: symbol already exists
+```
+
+The same happens with two in a function body (`a := func() { ... }`,
+`b := func() { ... }`). As first filed (Info), the report only noted that two
+anonymous functions in different enclosing functions share a name.
+
+**PoC:** [`poc/parser/parse-023.orb`](poc/parser/parse-023.orb)
+*(confirmed live: the compile aborts)*. Fix verified by probe: with one
+counter for the whole parser, the PoC passes.
+
+**Fix (suggested):** keep the counter on the `Parser` (or read it from the
+enclosing context) so that names are unique; one counter per parser also makes
+them unique across contexts, which the first report asked for.
 
 ---
 

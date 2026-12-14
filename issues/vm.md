@@ -1,8 +1,84 @@
 # vm — bug report
 
 **Component:** `orbit/orbiter` (interpreter: trap/panic unwind, register file) · **ID prefix:** `VM`
-**PoCs:** [`poc/vm/`](poc/vm/) · **Last reviewed:** 2026-12-03
+**PoCs:** [`poc/vm/`](poc/vm/) · **Last reviewed:** 2026-12-12
 **Status:** OPEN · PARTIAL · FIXED · WONTFIX — see [GUIDE.md](GUIDE.md).
+
+---
+
+## VM-029 — A named argument that is not a default is ignored on a function with defaults
+**Severity:** Low (silent wrong result: the name is dropped, no error) · **Status:** FIXED (2026-12-12) · **Location:** `orbit/orbiter/orbcall.cpp:49` (`CheckNamedArgs`), callers `orbcall.cpp:75` (`CreateCurrying`) and `orbcall.cpp:191` (`ExpandDefaultArgs`)
+
+**Fix verified (confirmed live).**
+A named argument must name a parameter with a default. `CheckNamedArgs` looks
+every key of the named-argument dict up among the defaults and refuses the first
+one that is not there with a new `TypeError` reason, `UNKNOWN_NAMED_ARG`
+("'t' got an unexpected named argument 'z'"). `ExpandDefaultArgs` runs it before
+the defaults are pushed, `CreateCurrying` before a curried function keeps them,
+so a full call and a curried one refuse the same names:
+
+```cpp
+static bool CheckNamedArgs(Isolate *isolate, const Function *func, Dict *nargs, const Tuple *defaults) {
+    std::shared_lock _(nargs->lock);
+
+    for (const auto *cur = nargs->dict.iter_begin; cur != nullptr; cur = cur->iter_next) {
+        bool found = false;
+
+        for (MSize i = 0; i < defaults->length && !found; i += 2) {
+            if (!EqualStrict(cur->key, defaults->objects[i], found))
+                return false;
+        }
+
+        if (!found) {
+            SetTypeError(isolate, TypeError::Reason::UNKNOWN_NAMED_ARG,
+                         ORSTRING_TO_CSTR(func->shared->name),
+                         ORSTRING_TO_CSTR((const ORString *) cur->key));
+            return false;
+        }
+    }
+
+    return true;
+}
+```
+
+The keys of a `*kwargs` dict are not checked: those that are not defaults go to
+the function's `*kwargs` parameter.
+
+**PoC:** [`poc/vm/named-arg-not-a-default.orb`](poc/vm/named-arg-not-a-default.orb).
+`ortest/calls/01_argument_passing.orb` checks the refusal too.
+
+<details><summary>Original report</summary>
+
+Only a parameter with a default can be given by name (by design, see
+`ortest/calls/01_argument_passing.orb`). On a function without defaults any name
+is refused: `g(1, 2, z=9)` on `func g(a, b)` is a `TypeError` ("does not accept
+named arguments"). On a function with defaults, `ExpandDefaultArgs` looks up the
+names of the defaults only, and the other keys of the named-argument dict are
+dropped without an error:
+
+| Call on `func t(a, b, c=5)` | Result | Expected |
+|---|---|---|
+| `t(1, 2, z=9)` | `[1, 2, 5]` | `TypeError` |
+| `t(1, 2, b=9)` | `[1, 2, 5]` | `TypeError` |
+| `t(1, b=2)` | a curried function, `b=2` dropped | `TypeError` |
+| `t(1, z=9)(2)` | `[1, 2, 5]` | `TypeError` |
+
+A required parameter given by name falls in the same case: the call counts
+only its positional arguments, so `t(1, b=2)` curries.
+
+**Found** while verifying VM-010's fix, with a probe on its required-parameter
+case.
+
+**PoC:** [`poc/vm/named-arg-not-a-default.orb`](poc/vm/named-arg-not-a-default.orb)
+*(confirmed live: the two controls pass, the five other checks fail)*.
+
+**Fix (suggested):** count the names that match a default while they are
+applied, in `ExpandDefaultArgs` and in `CreateCurrying`, and refuse the call when
+the named-argument dict has more keys than that. The keys of a `*kwargs` dict
+are not concerned: the ones that are not defaults go to the function's `*kwargs`
+parameter.
+
+</details>
 
 ---
 
@@ -1775,7 +1851,57 @@ as its receiver, which is refused.
 ---
 
 ## VM-010 — A curried call drops its named arguments and `*kwargs`
-**Severity:** Medium (silent wrong result: the final call runs with the defaults) · **Status:** OPEN · **Location:** `orbit/orbiter/orbcall.cpp:229` (`ArgumentBinder::Bind`, the currying path)
+**Severity:** Medium (silent wrong result: the final call runs with the defaults) · **Status:** FIXED (2026-12-12) · **Location:** `orbit/orbiter/orbcall.cpp:45` (`ArgumentBinder::CreateCurrying`), `orbcall.cpp:158` (`ExpandDefaultArgs`), `orbcall.cpp:196` (`FinalizeKwargs`), `orbit/orbiter/datatype/function.cpp:268` (`FunctionNew`, the method clone)
+
+**Fix verified (confirmed live).**
+A curried function keeps, next to its positional arguments, the defaults with
+the values its calls named (`c_defaults`) and a copy of its `*kwargs`
+(`c_kwargs`). `CreateCurrying` builds both from the function being curried, so
+a chain adds up, and applies the call's named arguments, then its `*kwargs`; it
+refuses `*kwargs` on a function without them and a named argument on a function
+without defaults, as the full call does:
+
+```cpp
+if (this->func->shared->HasDefaultArgs()) {
+    auto *defaults = this->func->shared->defaults;
+    if (this->func->c_defaults != nullptr)
+        defaults = this->func->c_defaults;
+    ...
+    // copy, then the named arguments, then the keys of *kwargs
+}
+...
+FunctionNew(this->func, this->ArgsBase(),
+            synthesized_defaults ? synthesized_defaults.get() : func->c_defaults,
+            synthesized_kwargs ? synthesized_kwargs.get() : func->c_kwargs,
+            this->stack_args);
+```
+
+The completing call reads its defaults from `c_defaults`, and `ExpandDefaultArgs`
+looks up only its own `*kwargs` and named arguments, so the last value given for
+a name wins. `FinalizeKwargs` passes the callee a copy of `c_kwargs` merged with
+the call's own, so the curried function is not changed by its callee. The clone
+made when a decorator's result becomes a method keeps both fields:
+
+```cpp
+auto fn = MakeFunction(isolate, shared, func->closure, func->currying);
+if (fn) {
+    fn->c_defaults = func->c_defaults;
+    fn->c_kwargs = func->c_kwargs;
+}
+```
+
+**Precedence (decided 2026-12-10):** the last value given for a name wins:
+`m(b=23)(1, b=24)` on `func m(a, b=5)` binds `b = 24`, and a later call's named
+argument or `*kwargs` wins over what an earlier curried call gave. Within one call,
+`*kwargs` wins over a named argument: `h(1, 2, c=9, *{"c": 7})` binds `c = 7`.
+
+A required parameter given by name on a function with defaults is still
+ignored, by the full call as well: filed as VM-029.
+
+**PoC:** [`poc/vm/curry-named-args.orb`](poc/vm/curry-named-args.orb). Feature
+suite: `ortest/calls/03_currying_named_kwargs.orb`.
+
+<details><summary>Original report</summary>
 
 When a call has fewer positional arguments than the function's arity, `Bind`
 returns a curried function instead of calling it. The curried function is
@@ -1813,14 +1939,19 @@ is refused (`'g' does not accept named arguments`).
 **Found** while discussing pre-configured decorators with the user.
 
 **PoC:** [`poc/vm/curry-named-args.orb`](poc/vm/curry-named-args.orb)
-*(confirmed live: the three controls pass, the five curried checks fail)*.
+*(confirmed live: the three controls pass, the five curried checks fail)*. It
+also checks that what a curried function keeps comes from its own call alone, not
+from a keyword dict left over by an earlier call; adds up across a chain of curried
+calls; survives the copy made when a decorator's curried result becomes a method;
+and follows the precedence above.
 
-**Fix (suggested, not tried):** keep the call's `nargs` and `kwargs` in the
-curried function next to the positional arguments, and merge them into the
-completing call (the completing call's own names win, or a name given twice is
-refused: to be decided). The required-parameter case needs its own rule:
+**Fix (suggested):** keep the call's `nargs` and `kwargs` in the curried
+function next to the positional arguments, and merge them into the completing
+call by the precedence above. The required-parameter case needs its own rule:
 either refuse the name, or let a named required parameter count towards the
 arity.
+
+</details>
 
 ---
 
