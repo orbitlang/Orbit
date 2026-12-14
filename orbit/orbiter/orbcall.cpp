@@ -2,6 +2,78 @@
 //
 // Licensed under the Apache License v2.0
 
+// Call binding
+// ============
+//
+// A call reaches ArgumentBinder::Bind with the callee in a register, its positional arguments pushed on the VM
+// stack (p_count of them) and, depending on the CallMode bits of the CALL/DEFER instruction, up to three more
+// inputs in fixed registers:
+//
+//   r10  NARGS     a Dict of named arguments          f(x, c=9)
+//   r11  REST_ARG  a List expanded into positionals   f(xs...)
+//   r12  KW_ARG    a Dict of keyword arguments        f(x, *d)
+//
+// A register is read only when its bit is set: otherwise it holds whatever the register allocator left there.
+//
+// Bind turns these inputs into the frame layout the callee expects, all above base_sp (ArgsBaseSP()):
+//
+//   base_sp → [curried args][positional args][one slot per default][rest List]?[kwargs Dict]?   ← SP
+//
+// stack_args counts the positional and default slots only. The rest List is pushed only for a variadic
+// function, the kwargs Dict only for one taking *kwargs, and neither is counted: the region is popped by going
+// back to base_sp.
+//
+// Steps, in order:
+//
+//  1. Resolve the callee: a type object is called through its constructor (ResolveCallable).
+//  2. Receiver: a selector call (CallMode::METHOD) pushes its base as self. The slot is dropped when the callee is
+//     not a method, or when the base is a type used as a selector (`Type.method(obj)`). A method checks its
+//     receiver in every call mode (CheckReceiver), wherever self comes from: currying, the selector, the first
+//     positional, or the first element of the rest List.
+//  3. Arity. The arity counts the required parameters only: a parameter with a default is never filled by
+//     position, only by name (NARGS) or by a key of the kwargs Dict.
+//       - Too few arguments, counting the curried ones and the rest List: the call is a partial application
+//         (CreateCurrying, below), unless the callee is a constructor (`init` cannot be curried).
+//       - A rest List first fills the missing required parameters; what is left goes to the variadic
+//         parameter, or is an error when there is none.
+//       - Extra positionals go into the rest List of a variadic function, or are an error.
+//  4. Curried arguments are inserted in front of the call's own (LoadCurrying).
+//  5. Defaults (ExpandDefaultArgs): each default slot gets, by priority, the value this call gives for it (a key
+//     of its kwargs Dict, then a named argument), then the value bound by earlier curried calls (c_defaults),
+//     then the declared default.
+//  6. The rest List and the kwargs Dict are pushed when the function declares them, empty when the call gives
+//     none (FinalizeRestArgs, FinalizeKwargs). The kwargs Dict a curried function kept is pushed as a copy,
+//     merged with the call's own: the callee may change it, the curried function must not see that.
+//
+// A named argument must name a parameter with a default, and *kwargs need a *kwargs parameter: anything else is
+// a TypeError, in a full call as in a curried one. A key of the kwargs Dict that names a default binds it and
+// also stays in the Dict; the other keys only go to the Dict.
+//
+// Currying (partial application)
+// ------------------------------
+//
+// A call with fewer arguments than the arity does not run the function: it returns a new Function sharing the
+// same FuncShared and closure, which keeps what the call gave:
+//
+//   currying    Tuple   the positional arguments kept so far, followed by this call's
+//   c_defaults  Tuple   a copy of the defaults (name/value pairs) kept so far, with the values this call gives
+//                       by name, then by a key of its kwargs Dict
+//   c_kwargs    Dict    a copy of the kwargs Dict kept so far, updated with this call's
+//
+// Each curried call builds on what the previous one kept, so a chain adds up: g(c=9)(1)(2) == g(1, 2, c=9).
+// Nothing kept is changed afterwards, so the clone made when a curried function becomes a method shares the
+// three fields with the original.
+//
+// Precedence: the last value given for a name wins. A later call's named argument or keyword overrides what an
+// earlier curried call bound, which overrides the declared default. Within one call, the kwargs Dict wins over
+// a named argument:
+//
+//   func m(a, b=5)            m(b=23)(1, b=24)           →  b == 24
+//   func h(a, b, c=5, *kw)    h(1, 2, c=9, *{"c": 7})    →  c == 7
+//
+// This is what makes a decorator configured once and applied many times work: `by7 := times(n=7)` is curried
+// waiting for the function, and `@[by7]` calls times(f, n=7).
+
 #include <shared_mutex>
 
 #include <orbit/orbiter/datatype/error.h>
