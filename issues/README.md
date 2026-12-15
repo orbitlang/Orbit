@@ -29,7 +29,7 @@ are resolved.
 | [function.md](function.md) | `orbit/orbiter/datatype/function.cpp` (Function objects, `FuncShared` lifetime) | 0/1 |
 | [oobject.md](oobject.md) | `orbit/orbiter/datatype/oobject.cpp` (object/type core, type lifecycle, type names) | 2/6 |
 | [vm.md](vm.md) | `orbit/orbiter` (interpreter: trap unwind, registers, stack) | 0/29 |
-| [list.md](list.md) | `orbit/orbiter/datatype/list.cpp` (List objects, type ops) | 1/1 |
+| [list.md](list.md) | `orbit/orbiter/datatype/list.cpp` (List objects, type ops) | 0/1 |
 | [number.md](number.md) | `orbit/orbiter/datatype/number.cpp` (integer literals & representation) | 4/5 |
 
 ## Top priorities (High severity, quick wins)
@@ -200,3 +200,4 @@ are resolved.
 - 2026-12-12: `orbit/orbiter/orbcall.cpp` (`CreateCurrying`, `ExpandDefaultArgs`, `FinalizeKwargs`), `orbit/orbiter/datatype/function.cpp` (`FunctionNew`) — VM-010 FIXED: a curried function keeps the defaults its calls named and a copy of their `*kwargs`, a chain of curried calls adds them up, the last value given for a name wins, the callee gets a copy of the kept `*kwargs`, and the clone made for a method keeps both. New feature suite `ortest/calls/03_currying_named_kwargs.orb`. Filed on the way: VM-029 (Low), a named argument that is not a default is ignored on a function with defaults, by full and curried calls alike; new PoC `poc/vm/named-arg-not-a-default.orb`.
 - 2026-12-12: `orbit/orbiter/orbcall.cpp` (`CheckNamedArgs`, `CreateCurrying`, `ExpandDefaultArgs`), `orbit/orbiter/datatype/errors.h` — VM-029 FIXED: a named argument that is not a parameter with a default is refused with the new `TypeError` reason `UNKNOWN_NAMED_ARG`, by full and curried calls alike. `ortest/calls/01_argument_passing.orb` checks the refusal.
 - 2026-12-12: `orbit/orbiter/datatype/list.cpp`, `orbit/liftoff/parser` — filed while refactoring the call binder: LIST-001 (Medium), `ListEqual` leaves its result unset for two empty Lists, so `[] == []` is false now and then (new file `list.md`, new PoC `poc/list/list-001.orb`, fix verified by probe). PARSE-023 raised from Info to High: every anonymous function is named `func$0`, so two in one scope abort the compile (new PoC `poc/parser/parse-023.orb`, fix verified by probe).
+- 2026-12-15: `orbit/orbiter/datatype/list.cpp` (`ListEqual`) — LIST-001 FIXED: `ListEqual` sets `out = true` after the element loop, so two empty Lists, and any two Lists whose elements are all equal, compare equal every time.

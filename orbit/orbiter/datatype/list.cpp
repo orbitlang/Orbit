@@ -132,6 +132,8 @@ static bool ListEqual(const OObject *left, const OObject *right, bool &out) {
             return true;
     }
 
+    out = true;
+
     return true;
 }
 
