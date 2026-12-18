@@ -35,7 +35,7 @@ comments and `#` line comments are **not** documentation — they are discarded)
   @return The GCD of `a` and `b` (0 when both are 0).
 
   @example
-      gcd(12, 8)   // 4
+      gcd(12, 8)   # 4
   */
   pub func gcd(a, b) {
       # ...
@@ -55,11 +55,29 @@ comments and `#` line comments are **not** documentation — they are discarded)
   pub func gcd(a, b) { # ... }
   ```
 
+Write the body of either form flush with its opening `/**` or `/*!`, with no
+leading `*` on each line. The comment text is kept verbatim, so a decorative
+`*` would end up in the documentation, and the body then reads the same as a
+native docstring.
+
 ### Native (C++) runtime methods
 
 Documentation strings are passed inline to `RUNTIME_FUNCTION` and
 `RUNTIME_METHOD` (see the complete examples near the end). They use the exact
 same tags described below.
+
+The arguments after the docstring describe the signature, and the `@param`
+tags must agree with them:
+
+- `params` — the number of required positional parameters; in a
+  `RUNTIME_METHOD` it counts the `self` receiver too.
+- `defaults` — the optional parameters, as a comma-separated list of names
+  (`"sep, max"`), or `nullptr` when there are none. A native default is always
+  `nil` when omitted; the function applies the documented default itself
+  (`@param ch=" "`). As with any Orbit function, a default is set by name only
+  (`details=...`), never by position, so examples must call it that way.
+- `varargs` — `true` when the function takes `...rest`.
+- `kwargs` — `true` when the function takes `*kwargs`.
 
 ---
 
@@ -87,8 +105,8 @@ Omit this paragraph entirely when @brief is already self-explanatory.
 @see related_method, other_method
 
 @example
-    receiver.method(arg)        // expected result
-    receiver.method(edge_case)  // edge-case result
+    receiver.method(arg)        # expected result
+    receiver.method(edge_case)  # edge-case result
 ```
 
 ---
@@ -146,7 +164,8 @@ Omit this paragraph entirely when @brief is already self-explanatory.
 - Use a 4-space indent inside the block.
 - Show the happy path first, then at least one edge case (empty input, zero,
   negative index, missing optional arg, etc.).
-- Comments after `//` show the expected result.
+- A `#` comment after the code shows the expected result. Orbit has no `//`
+  comments: `//` is the integer-division operator.
 
 ---
 
@@ -170,7 +189,7 @@ Omit this paragraph entirely when @brief is already self-explanatory.
 ```cpp
 RUNTIME_METHOD(str_is_empty, is_empty,
     "@brief Return true if the string contains no characters.",
-    0, false, false)
+    1, nullptr, false, false)
 ```
 
 ### Instance method — required + optional-with-default parameters
@@ -194,11 +213,11 @@ unchanged.  Padding is applied in terms of Unicode codepoints, not bytes.
 @see pad_end
 
 @example
-    "hi".pad_start(5)       // "   hi"
-    "hi".pad_start(5, "0")  // "000hi"
-    "hello".pad_start(3)    // "hello"  (already wider than width)
+    "hi".pad_start(5)          # "   hi"
+    "hi".pad_start(5, ch="0")  # "000hi"
+    "hello".pad_start(3)       # "hello"  (already wider than width)
 )DOC",
-    2, false, false)
+    2, "ch", false, false)
 ```
 
 ### Instance method — variadic parameters
@@ -217,7 +236,7 @@ RUNTIME_METHOD(list_concat, concat,
 
 @see append, prepend
 )DOC",
-    1, false, false)
+    2, nullptr, false, false)
 ```
 
 ### Static function — keyword argument
@@ -238,10 +257,10 @@ RUNTIME_FUNCTION(error_create, create,
 @panic TypeError  When a parameter has an invalid type.
 
 @example
-    Error.create(:io_error, "file not found")
-    Error.create(:net_error, "connection refused", { url: "..." })
+    Error.create(@OSError, "file not found")
+    Error.create(@OSError, "connection refused", details={ "url": "..." })
 )DOC",
-    3, false, false)
+    2, "details", false, false)
 ```
 
 ---
@@ -263,8 +282,8 @@ Only strips spaces, tabs, and newlines; interior whitespace is preserved.
 @see trim_start, trim_end
 
 @example
-    trim("  hi ")   // "hi"
-    trim("hi")      // "hi"
+    trim("  hi ")   # "hi"
+    trim("hi")      # "hi"
 */
 pub func trim(s) {
     # ...
@@ -278,6 +297,8 @@ pub func trim(s) {
 - [ ] Written entirely in English.
 - [ ] In `.orb`, used `/** */` for a declaration (or `/*! */` at the top of the
       file for the module) — not a plain `/* */` or `#` comment.
+- [ ] In `.orb`, no leading `*` on the lines of a doc comment.
+- [ ] Expected results in `@example` follow a `#` comment, never `//`.
 - [ ] `@brief` is a single sentence ending with a period.
 - [ ] `self` is not listed as `@param`.
 - [ ] Optional params use `?` or `=value` suffix.

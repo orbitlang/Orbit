@@ -3,21 +3,21 @@
 # Licensed under the Apache License v2.0
 
 /*!
- * @brief Native interop (FFI) platform metadata.
- *
- * Re-exports the constants of the native `::orbit::ffi` module: the size in
- * bytes of every native type usable in `native` declarations (`SIZEOF_*`)
- * and the platform byte order (`ENDIAN`, "little" or "big").
- *
- * Use these to compute buffer layouts for native calls instead of hardcoding
- * platform-dependent sizes.
- *
- * @example
- *     import "ffi"
- *
- *     buf := Rawptr.alloc(ffi.SIZEOF_PTR * 2)      # two pointers
- *     out := Rawptr.alloc(ffi.SIZEOF_U32, fill=0)  # a single uint32_t
- */
+@brief Native interop (FFI) platform metadata.
+
+Re-exports the constants of the native `::orbit::ffi` module: the size in
+bytes of every native type usable in `native` declarations (`SIZEOF_*`)
+and the platform byte order (`ENDIAN`, "little" or "big").
+
+Use these to compute buffer layouts for native calls instead of hardcoding
+platform-dependent sizes.
+
+@example
+    import "ffi"
+
+    buf := Rawptr.alloc(ffi.SIZEOF_PTR * 2)      # two pointers
+    out := Rawptr.alloc(ffi.SIZEOF_U32, fill=0)  # a single uint32_t
+*/
 
 pub import
     ENDIAN,

@@ -37,8 +37,8 @@ RUNTIME_FUNCTION(error_create, create,
 @see message, with_details
 
 @example
-    Error.create(@IOError, "file not found")
-    Error.create(@NIOError, "connection refused", { url: "..." })
+    Error.create(@OSError, "file not found")
+    Error.create(@OSError, "connection refused", details={ "url": "..." })
 )DOC", 2, "details", false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("kind", false, InstanceType::ATOM),
@@ -68,8 +68,8 @@ Because atoms are interned, the comparison is a fast pointer equality check.
 
 @example
     let e = Error.create(@IOError, "file not found")
-    e.is_kind(@IOError)   // true
-    e.is_kind(@NIOError)  // false
+    e.is_kind(@IOError)   # true
+    e.is_kind(@NIOError)  # false
 )DOC", 2, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("kind", false, InstanceType::ATOM)
@@ -96,8 +96,8 @@ new object; only the `details` field is swapped.
 @example
     let base = Error.create(@IOError, "read failed")
     let rich = base.with_details({ path: "/tmp/x" })
-    rich.details   // { path: "/tmp/x" }
-    base.details   // nil  (original unchanged)
+    rich.details   # { path: "/tmp/x" }
+    base.details   # nil  (original unchanged)
 )DOC", 2, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("details", false)

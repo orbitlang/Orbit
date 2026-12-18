@@ -116,7 +116,7 @@ deferred to the scheduler and surfaces through the returned future.
 
 @example
     let f = eval("<repl>", b"1 + 2")
-    await f                              // 3
+    await f                              # 3
 
     # Evaluate as an isolated module.
     let m = await eval("plugin", src, module=true)
@@ -202,8 +202,8 @@ identity address is used as a fallback.
 @see idof
 
 @example
-    hash("hello")   // deterministic hash of the string
-    hash(42)        // 42
+    hash("hello")   # deterministic hash of the string
+    hash(42)        # 42
 )DOC", 1, nullptr, false, false) {
     auto n = UIntNew(O_GET_ISOLATE(_func), Hash(argv[0]));
     if (!n)
@@ -230,8 +230,8 @@ been collected.
 @example
     let a = new SomeClass()
     let b = new SomeClass()
-    idof(a) == idof(b)   // false — distinct objects
-    idof(a) == idof(a)   // true  — same object
+    idof(a) == idof(b)   # false — distinct objects
+    idof(a) == idof(a)   # true  — same object
 )DOC", 1, nullptr, false, false) {
     auto n = UIntNew(O_GET_ISOLATE(_func), (PtrSize) argv[0]);
     if (!n)
@@ -269,13 +269,13 @@ calls will return `false` again.
 
         defer func () {
             if builtin.panicking() {
-                file.write(b"[ABORTED]\n")     // we left mid-write
+                file.write(b"[ABORTED]\n")     # we left mid-write
             } else {
-                file.write(b"[OK]\n")          // wrote msg successfully
+                file.write(b"[OK]\n")          # wrote msg successfully
             }
         }()
 
-        file.write(msg)                        // may raise
+        file.write(msg)                        # may raise
     }
 )DOC", 0, nullptr, false, false) {
     return HOObject((OObject *) BOOL_TO_OBOOL(orbiter::Fiber::Current()->panic.HasPanic()));
@@ -298,9 +298,9 @@ for `tp_name(type(obj))`.
 @see type, is
 
 @example
-    tp_name(String)        // "String"
-    tp_name(42)            // "Number"
-    tp_name(type("hi"))    // "String"
+    tp_name(String)        # "String"
+    tp_name(42)            # "Number"
+    tp_name(type("hi"))    # "String"
 )DOC", 1, nullptr, false, false) {
     auto *isolate = O_GET_ISOLATE(_func);
 
@@ -333,8 +333,8 @@ Orbit syntax that reconstructs the value.
 @see tostr
 
 @example
-    torepr("hello")    // '"hello"'  (includes quotes)
-    torepr([1, 2])     // "[1, 2]"
+    torepr("hello")    # '"hello"'  (includes quotes)
+    torepr([1, 2])     # "[1, 2]"
 )DOC", 1, nullptr, false, false) {
     return Repr(O_GET_ISOLATE(_func), argv[0]);
 }
@@ -354,9 +354,9 @@ registered for the type.
 @see torepr
 
 @example
-    tostr(42)          // "42"
-    tostr(true)        // "true"
-    tostr([1, 2, 3])   // "[1, 2, 3]"
+    tostr(42)          # "42"
+    tostr(true)        # "true"
+    tostr([1, 2, 3])   # "[1, 2, 3]"
 )DOC", 1, nullptr, false, false) {
     return ToString(O_GET_ISOLATE(_func), argv[0]);
 }
@@ -372,9 +372,9 @@ RUNTIME_FUNCTION(builtin_type, type,
 @see is
 
 @example
-    type("hi")         // String
-    type(3.14)         // Decimal
-    type([])           // List
+    type("hi")         # String
+    type(3.14)         # Decimal
+    type([])           # List
 )DOC", 1, nullptr, false, false) {
     return HOObject((OObject *) GetTypeInfoFromObject(O_GET_ISOLATE(_func), argv[0]));
 }

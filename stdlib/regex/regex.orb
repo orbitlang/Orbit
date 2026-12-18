@@ -3,35 +3,35 @@
 # Licensed under the Apache License v2.0
 
 /*!
- * @brief Regular expressions backed by PCRE2.
- *
- * Facade of the regex package: re-exports the public surface of its
- * submodules so that a single `import "regex"` is enough for common use.
- *
- * - `Pattern` — compile an expression.
- * - `Match` — result of an attempt.
- * - `CompileContext` / `GLOBAL_COMPILE_CONTEXT` — compilation settings shared
- *   by every `Pattern`.
- * - `find` / `findall` / `match` / `replace` / `split` — one-shot helpers that
- *   compile and run in a single call, for when the pattern is not worth
- *   keeping around.
- *
- * Compile/match option constants live in `regex/flags`, error kinds in
- * `regex/error`.
- *
- * @example
- *     import "regex"
- *
- *     # one-shot
- *     m := regex.find("(\\w+)@(\\w+)", "mail: bob@example")
- *     if m != nil {
- *         io.print(m.group(1))  # "bob"
- *     }
- *
- *     # compiled once, reused
- *     p := new regex.Pattern("(\\w+)@(\\w+)", compile_options=regex.flags.COMPILE_UTF)
- *     for var m in p.findall(subjects) { ... }
- */
+@brief Regular expressions backed by PCRE2.
+
+Facade of the regex package: re-exports the public surface of its
+submodules so that a single `import "regex"` is enough for common use.
+
+- `Pattern` — compile an expression.
+- `Match` — result of an attempt.
+- `CompileContext` / `GLOBAL_COMPILE_CONTEXT` — compilation settings shared
+  by every `Pattern`.
+- `find` / `findall` / `match` / `replace` / `split` — one-shot helpers that
+  compile and run in a single call, for when the pattern is not worth
+  keeping around.
+
+Compile/match option constants live in `regex/flags`, error kinds in
+`regex/error`.
+
+@example
+    import "regex"
+
+    # one-shot
+    m := regex.find("(\\w+)@(\\w+)", "mail: bob@example")
+    if m != nil {
+        io.print(m.group(1))  # "bob"
+    }
+
+    # compiled once, reused
+    p := new regex.Pattern("(\\w+)@(\\w+)", compile_options=regex.flags.COMPILE_UTF)
+    for var m in p.findall(subjects) { ... }
+*/
 
 pub import CompileContext, GLOBAL_COMPILE_CONTEXT from "regex/compile"
 pub import "regex/flags"

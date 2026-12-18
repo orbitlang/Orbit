@@ -417,11 +417,11 @@ set is empty.
 @see add, length
 
 @example
-    Set()                 // Set{}
-    Set([1, 2, 2, 3])     // Set{1, 2, 3}
-    Set((4, 5))           // Set{4, 5}
+    Set()                 # Set{}
+    Set([1, 2, 2, 3])     # Set{1, 2, 3}
+    Set((4, 5))           # Set{4, 5}
     let s = Set([1, 2])
-    Set(s)                // Set{1, 2}  — copy
+    Set(s)                # Set{1, 2}  — copy
 )DOC", 0, "base", false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("base", true,
@@ -453,8 +453,8 @@ If `value` is already present the set is left unchanged.
 @example
     let s = Set()
     s.add(1)
-    s.add(1)        // no-op
-    s.length()      // 1
+    s.add(1)        # no-op
+    s.length()      # 1
 )DOC", 2, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("value", false));
@@ -476,7 +476,7 @@ RUNTIME_METHOD(set_clear, clear,
     let s = Set()
     s.add(1)
     s.clear()
-    s.is_empty()    // true
+    s.is_empty()    # true
 )DOC", 1, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);
@@ -503,8 +503,8 @@ RUNTIME_METHOD(set_contains, contains,
 @example
     let s = Set()
     s.add(1)
-    s.contains(1)    // true
-    s.contains(2)    // false
+    s.contains(1)    # true
+    s.contains(2)    # false
 )DOC", 2, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("value", false));
@@ -539,7 +539,7 @@ Equivalent to `self - other` in set algebra.
 @example
     let a = Set() ; a.add(1) ; a.add(2) ; a.add(3)
     let b = Set() ; b.add(2)
-    a.difference(b)    // Set{1, 3}
+    a.difference(b)    # Set{1, 3}
 )DOC", 2, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("other", false, InstanceType::SET));
@@ -566,7 +566,7 @@ RUNTIME_METHOD(set_difference_update, difference_update,
     let a = Set() ; a.add(1) ; a.add(2)
     let b = Set() ; b.add(2)
     a.difference_update(b)
-    a.contains(2)    // false
+    a.contains(2)    # false
 )DOC", 2, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("other", false, InstanceType::SET));
@@ -595,8 +595,8 @@ absent.
 
 @example
     let s = Set() ; s.add(1)
-    s.discard(1)    // true
-    s.discard(1)    // false
+    s.discard(1)    # true
+    s.discard(1)    # false
 )DOC", 2, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("value", false));
@@ -631,7 +631,7 @@ Equivalent to `self & other` in set algebra.
 @example
     let a = Set() ; a.add(1) ; a.add(2)
     let b = Set() ; b.add(2) ; b.add(3)
-    a.intersection(b)    // Set{2}
+    a.intersection(b)    # Set{2}
 )DOC", 2, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("other", false, InstanceType::SET));
@@ -658,8 +658,8 @@ RUNTIME_METHOD(set_intersection_update, intersection_update,
     let a = Set() ; a.add(1) ; a.add(2)
     let b = Set() ; b.add(2) ; b.add(3)
     a.intersection_update(b)
-    a.contains(1)    // false
-    a.contains(2)    // true
+    a.contains(1)    # false
+    a.contains(2)    # true
 )DOC", 2, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("other", false, InstanceType::SET));
@@ -686,7 +686,7 @@ RUNTIME_METHOD(set_is_disjoint, is_disjoint,
 @example
     let a = Set() ; a.add(1)
     let b = Set() ; b.add(2)
-    a.is_disjoint(b)    // true
+    a.is_disjoint(b)    # true
 )DOC", 2, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("other", false, InstanceType::SET));
@@ -705,9 +705,9 @@ RUNTIME_METHOD(set_is_empty, is_empty,
 
 @example
     let s = Set()
-    s.is_empty()    // true
+    s.is_empty()    # true
     s.add(1)
-    s.is_empty()    // false
+    s.is_empty()    # false
 )DOC", 1, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);
@@ -732,7 +732,7 @@ RUNTIME_METHOD(set_is_subset, is_subset,
 @example
     let a = Set() ; a.add(1)
     let b = Set() ; b.add(1) ; b.add(2)
-    a.is_subset(b)    // true
+    a.is_subset(b)    # true
 )DOC", 2, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("other", false, InstanceType::SET));
@@ -756,7 +756,7 @@ RUNTIME_METHOD(set_is_superset, is_superset,
 @example
     let a = Set() ; a.add(1) ; a.add(2)
     let b = Set() ; b.add(1)
-    a.is_superset(b)    // true
+    a.is_superset(b)    # true
 )DOC", 2, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("other", false, InstanceType::SET));
@@ -777,7 +777,7 @@ RUNTIME_METHOD(set_length, length,
     let s = Set()
     s.add(1)
     s.add(2)
-    s.length()    // 2
+    s.length()    # 2
 )DOC", 1, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);
@@ -808,7 +808,7 @@ silent removal.
 @example
     let s = Set() ; s.add(1)
     s.remove(1)
-    s.remove(1)    // panic — KeyError
+    s.remove(1)    # panic — KeyError
 )DOC", 2, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("value", false));
@@ -851,7 +851,7 @@ Equivalent to `self ^ other` in set algebra.
 @example
     let a = Set() ; a.add(1) ; a.add(2)
     let b = Set() ; b.add(2) ; b.add(3)
-    a.symmetric_difference(b)    // Set{1, 3}
+    a.symmetric_difference(b)    # Set{1, 3}
 )DOC", 2, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("other", false, InstanceType::SET));
@@ -881,9 +881,9 @@ other.
     let a = Set() ; a.add(1) ; a.add(2)
     let b = Set() ; b.add(2) ; b.add(3)
     a.symmetric_difference_update(b)
-    a.contains(1)    // true
-    a.contains(2)    // false
-    a.contains(3)    // true
+    a.contains(1)    # true
+    a.contains(2)    # false
+    a.contains(3)    # true
 )DOC", 2, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("other", false, InstanceType::SET));
@@ -912,7 +912,7 @@ Equivalent to `self | other` in set algebra.
 @example
     let a = Set() ; a.add(1)
     let b = Set() ; b.add(2)
-    a.union(b)    // Set{1, 2}
+    a.union(b)    # Set{1, 2}
 )DOC", 2, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("other", false, InstanceType::SET));
@@ -939,7 +939,7 @@ RUNTIME_METHOD(set_update, update,
     let a = Set() ; a.add(1)
     let b = Set() ; b.add(2)
     a.update(b)
-    a.length()    // 2
+    a.length()    # 2
 )DOC", 2, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("other", false, InstanceType::SET));

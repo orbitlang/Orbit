@@ -610,10 +610,10 @@ Tuple of byte values) use `Bytes.from(value)` — `create` is *sizing only*.
 @see freeze, from
 
 @example
-    Bytes()                  // empty, no preallocation
-    Bytes(len=8)             // 8 zero bytes
-    Bytes(cap=1024)          // empty, 1KiB reserved
-    Bytes(len=8, cap=64)     // 8 zero bytes, 64 reserved
+    Bytes()                  # empty, no preallocation
+    Bytes(len=8)             # 8 zero bytes
+    Bytes(cap=1024)          # empty, 1KiB reserved
+    Bytes(len=8, cap=64)     # 8 zero bytes, 64 reserved
 )DOC", 0, "len, cap", false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("len", true, InstanceType::NUMBER),
@@ -698,9 +698,9 @@ For sizing-only construction (no initial data) use `Bytes(len=, cap=)`.
 @see create
 
 @example
-    Bytes.from(other)              // independent copy
-    Bytes.from("hello")            // UTF-8 bytes of "hello"
-    Bytes.from([0x10, 0x34, 0x11]) // list of byte values
+    Bytes.from(other)              # independent copy
+    Bytes.from("hello")            # UTF-8 bytes of "hello"
+    Bytes.from([0x10, 0x34, 0x11]) # list of byte values
 )DOC", 1, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("value", false,
@@ -733,7 +733,7 @@ RUNTIME_METHOD(bytes_append, append,
 @example
     let b = Bytes()
     b.append(0x41)
-    b.length()      // 1
+    b.length()      # 1
 )DOC", 2, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("value", false, InstanceType::NUMBER));
@@ -768,7 +768,7 @@ not affected.
 @example
     let b = Bytes.from(b"\x01\x02\x03")
     b.clear()
-    b.length()      // 0
+    b.length()      # 0
 )DOC", 1, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);
@@ -805,8 +805,8 @@ frozen one.
 @example
     let a = Bytes.from(b"hello").freeze()
     let b = a.clone()
-    b.upper()           // OK — b is mutable
-    a                   // still b"hello" (frozen)
+    b.upper()           # OK — b is mutable
+    a                   # still b"hello" (frozen)
 )DOC", 1, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);
@@ -860,8 +860,8 @@ prefix space instead of growing the buffer further.
 
 @example
     let b = Bytes.from(b"   hello")
-    b.lstrip()      // start=3, length=5, buffer still 8 bytes long
-    b.compact()     // start=0, length=5, prefix reclaimed
+    b.lstrip()      # start=3, length=5, buffer still 8 bytes long
+    b.compact()     # start=0, length=5, prefix reclaimed
 )DOC", 1, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);
@@ -913,7 +913,7 @@ An empty needle is contained in every Bytes.
 @see count, find
 
 @example
-    b"banana".contains(b"ana")    // true
+    b"banana".contains(b"ana")    # true
 )DOC", 2, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("sub", false, InstanceType::BYTES));
@@ -953,10 +953,10 @@ behaves like `memmove`, so `b.copy(b, 0, 1, n)` (shift right) and
 @example
     let a = Bytes.from(b"Hello World!")
     let b = Bytes.from(b"xxxxx")
-    a.copy(b, 0, 6, 5)             // a now b"Hello xxxxx!"
+    a.copy(b, 0, 6, 5)             # a now b"Hello xxxxx!"
 
     let c = Bytes.from(b"abcdef")
-    c.copy(c, 0, 2, 4)             // overlap shift right → b"ababcd"
+    c.copy(c, 0, 2, 4)             # overlap shift right → b"ababcd"
 )DOC", 5, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("src", false, InstanceType::BYTES),
@@ -1035,8 +1035,8 @@ Returns 0 when `sub` is empty.
 @see contains, find
 
 @example
-    b"banana".count(b"an")    // 2
-    b"aaaa".count(b"aa")      // 2  (non-overlapping)
+    b"banana".count(b"an")    # 2
+    b"aaaa".count(b"aa")      # 2  (non-overlapping)
 )DOC", 2, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("sub", false, InstanceType::BYTES));
@@ -1078,7 +1078,7 @@ RUNTIME_METHOD(bytes_ends_with, ends_with,
 @see starts_with, find
 
 @example
-    b"hello.txt".ends_with(b".txt")    // true
+    b"hello.txt".ends_with(b".txt")    # true
 )DOC", 2, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("suffix", false, InstanceType::BYTES));
@@ -1120,7 +1120,7 @@ RUNTIME_METHOD(bytes_extend, extend,
 @example
     let b = Bytes.from(b"\x01\x02")
     b.extend(b"\x03\x04")
-    b.length()      // 4
+    b.length()      # 4
 )DOC", 2, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("other", false, InstanceType::BYTES));
@@ -1150,8 +1150,8 @@ returns `start` (or -1 if `start` is past the end of self).
 @see rfind, contains, count
 
 @example
-    b"hello".find(b"ll")     //  2
-    b"hello".find(b"xy")     // -1
+    b"hello".find(b"ll")     #  2
+    b"hello".find(b"xy")     # -1
 )DOC", 2, "start", false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("sub", false, InstanceType::BYTES),
@@ -1206,7 +1206,7 @@ returned Bytes raises a ValueError. The Bytes also becomes hashable
 @example
     let a = Bytes.from(b"\x01\x02\x03")
     let b = a.freeze()
-    b.is_frozen()    // true
+    b.is_frozen()    # true
 )DOC", 1, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);
@@ -1241,7 +1241,7 @@ Each byte produces exactly two hex digits; the result has length `2 * len(self)`
 @see is_ascii
 
 @example
-    b"\x48\x69".hex()    // "4869"
+    b"\x48\x69".hex()    # "4869"
 )DOC", 1, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);
@@ -1270,8 +1270,8 @@ An empty Bytes is considered ASCII.
 @see hex
 
 @example
-    b"hello".is_ascii()       // true
-    b"\xc3\xa8".is_ascii()    // false  (UTF-8 'è')
+    b"hello".is_ascii()       # true
+    b"\xc3\xa8".is_ascii()    # false  (UTF-8 'è')
 )DOC", 1, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);
@@ -1298,9 +1298,9 @@ RUNTIME_METHOD(bytes_is_frozen, is_frozen,
 
 @example
     let b = Bytes(4)
-    b.is_frozen()        // false
+    b.is_frozen()        # false
     let f = b.freeze()
-    f.is_frozen()        // true
+    f.is_frozen()        # true
 )DOC", 1, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);
@@ -1317,7 +1317,7 @@ RUNTIME_METHOD(bytes_length, length,
 @see clear
 
 @example
-    b"hello".length()    // 5
+    b"hello".length()    # 5
 )DOC", 1, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);
@@ -1348,7 +1348,7 @@ modifying self, call `copy()` first.
 @example
     let b = Bytes.from(b"Hello")
     b.lower()
-    b               // b"hello"
+    b               # b"hello"
 )DOC", 1, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);
@@ -1395,7 +1395,7 @@ When `chars` is omitted, the default whitespace set is used:
 @example
     let b = Bytes.from(b"   hello")
     b.lstrip()
-    b               // b"hello"
+    b               # b"hello"
 )DOC", 1, "chars", false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("chars", true, InstanceType::BYTES));
@@ -1452,7 +1452,7 @@ sitting immediately after self — same semantics as `extend`.
 @example
     let b = Bytes.from(b"ababab")
     b.replace(b"a", b"X")
-    b               // b"XbXbXb"
+    b               # b"XbXbXb"
 )DOC", 3, "max", false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("old", false, InstanceType::BYTES),
@@ -1494,8 +1494,8 @@ Searches the slice `self[0:end]`. Returns -1 if not found. An empty
 @see find, contains
 
 @example
-    b"abcabc".rfind(b"b")    // 4
-    b"abc".rfind(b"z")       // -1
+    b"abcabc".rfind(b"b")    # 4
+    b"abc".rfind(b"z")       # -1
 )DOC", 2, "end", false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("sub", false, InstanceType::BYTES),
@@ -1570,7 +1570,7 @@ When `chars` is omitted, the default whitespace set is used (see `lstrip`).
 @example
     let b = Bytes.from(b"hello   ")
     b.rstrip()
-    b               // b"hello"
+    b               # b"hello"
 )DOC", 1, "chars", false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("chars", true, InstanceType::BYTES));
@@ -1629,9 +1629,9 @@ Every piece is a **zero-copy slice** sharing self's SharedBuffer.
 @see splitlines, find, count
 
 @example
-    b"a,b,c".split(b",")         // [b"a", b"b", b"c"]
-    b"a,b,c,d".split(b",", 2)    // [b"a", b"b", b"c,d"]
-    b"  a  b  c ".split(max=1)   // [b"a", b"b  c "]
+    b"a,b,c".split(sep=b",")            # [b"a", b"b", b"c"]
+    b"a,b,c,d".split(sep=b",", max=2)   # [b"a", b"b", b"c,d"]
+    b"  a  b  c ".split(max=1)          # [b"a", b"b  c "]
 )DOC", 1, "sep, max", false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("sep", true, InstanceType::BYTES),
@@ -1719,9 +1719,9 @@ Every piece is a **zero-copy slice** sharing self's SharedBuffer.
 @see split
 
 @example
-    b"a\nb\nc".splitlines()                    // [b"a", b"b", b"c"]
-    b"a\r\nb\rc".splitlines()                  // [b"a", b"b", b"c"]
-    b"a\nb".splitlines(keepends=true)          // [b"a\n", b"b"]
+    b"a\nb\nc".splitlines()                    # [b"a", b"b", b"c"]
+    b"a\r\nb\rc".splitlines()                  # [b"a", b"b", b"c"]
+    b"a\nb".splitlines(keepends=true)          # [b"a\n", b"b"]
 )DOC", 1, "keepends, universal", false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("keepends", true, InstanceType::BOOLEAN),
@@ -1763,7 +1763,7 @@ RUNTIME_METHOD(bytes_starts_with, starts_with,
 @see ends_with, find
 
 @example
-    b"hello.txt".starts_with(b"hello")    // true
+    b"hello.txt".starts_with(b"hello")    # true
 )DOC", 2, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("prefix", false, InstanceType::BYTES));
@@ -1811,7 +1811,7 @@ When `chars` is omitted, the default whitespace set is used (see `lstrip`).
 @example
     let b = Bytes.from(b"  hello  ")
     b.strip()
-    b               // b"hello"
+    b               # b"hello"
 )DOC", 1, "chars", false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("chars", true, InstanceType::BYTES));
@@ -1864,7 +1864,7 @@ modifying self, call `copy()` first.
 @example
     let b = Bytes.from(b"Hello")
     b.upper()
-    b               // b"HELLO"
+    b               # b"HELLO"
 )DOC", 1, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);

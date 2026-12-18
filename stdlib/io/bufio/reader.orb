@@ -6,27 +6,27 @@ import TypeError, ValueError from "error"
 import LineReadable, Readable from "io/traits"
 
 /**
- * @brief Buffered reader that wraps any Readable to amortize the cost of
- * many small reads and to expose line-oriented input.
- *
- * Reads from the wrapped source go through an internal byte buffer:
- * single-byte and small-chunk reads are served from the buffer, and the
- * underlying source is only touched once the buffer is drained.
- *
- * The wrapper itself implements `LineReadable`, so a BufferedReader
- * can be passed wherever a `Readable` is expected.
- *
- * @example
- *     file := io.open("/etc/hosts")
- *     br := new BufferedReader(file)
- *
- *     loop {
- *         line := br.readline(-1)
- *         if line.length() == 0 { break }   # EOF
- *         io.print(line)
- *     }
- *     file.close()
- */
+@brief Buffered reader that wraps any Readable to amortize the cost of
+many small reads and to expose line-oriented input.
+
+Reads from the wrapped source go through an internal byte buffer:
+single-byte and small-chunk reads are served from the buffer, and the
+underlying source is only touched once the buffer is drained.
+
+The wrapper itself implements `LineReadable`, so a BufferedReader
+can be passed wherever a `Readable` is expected.
+
+@example
+    file := io.open("/etc/hosts")
+    br := new BufferedReader(file)
+
+    loop {
+        line := br.readline(-1)
+        if line.length() == 0 { break }   # EOF
+        io.print(line)
+    }
+    file.close()
+*/
 pub class BufferedReader impl LineReadable {
     pub let BUFFER_SIZE = 2048 # 2 KiB — default buffer size when none is given.
 
@@ -38,27 +38,27 @@ pub class BufferedReader impl LineReadable {
     var len = 0
 
     /**
-     * @brief Build a BufferedReader on top of `source` with an internal
-     * buffer of `size` bytes.
-     *
-     * The buffer is allocated once at construction time and reused across
-     * every subsequent read. `size` therefore caps both the maximum
-     * single-read amortization and the resident memory of the reader.
-     *
-     * @param source       Any object implementing the `Readable` trait.
-     * @param size=2048    Internal buffer size, in bytes. Must be >= 0.
-     *                     A value of 0 is accepted but effectively
-     *                     bypasses buffering: every `read` goes straight
-     *                     to the underlying source, and `readline` returns
-     *                     an empty Bytes on the first call.
-     *
-     * @panic TypeError    When `source` does not implement `Readable`.
-     * @panic ValueError   When `size` is negative.
-     *
-     * @example
-     *     br := new BufferedReader(file)              # default 2 KiB
-     *     br := new BufferedReader(file, size=65536)  # 64 KiB
-     */
+    @brief Build a BufferedReader on top of `source` with an internal
+    buffer of `size` bytes.
+
+    The buffer is allocated once at construction time and reused across
+    every subsequent read. `size` therefore caps both the maximum
+    single-read amortization and the resident memory of the reader.
+
+    @param source       Any object implementing the `Readable` trait.
+    @param size=2048    Internal buffer size, in bytes. Must be >= 0.
+                        A value of 0 is accepted but effectively
+                        bypasses buffering: every `read` goes straight
+                        to the underlying source, and `readline` returns
+                        an empty Bytes on the first call.
+
+    @panic TypeError    When `source` does not implement `Readable`.
+    @panic ValueError   When `size` is negative.
+
+    @example
+        br := new BufferedReader(file)              # default 2 KiB
+        br := new BufferedReader(file, size=65536)  # 64 KiB
+    */
     pub init(source, size=BufferedReader.BUFFER_SIZE) {
         if !(source is Readable) {
             panic TypeError("source must implement Readable trait")
@@ -95,29 +95,29 @@ pub class BufferedReader impl LineReadable {
     }
 
     /**
-     * @brief Read up to `length` bytes from the buffered source.
-     *
-     * The result is **at most** `length` bytes: a shorter Bytes is
-     * returned when the source hits EOF before `length` bytes have been
-     * consumed. `length == 0` returns an empty Bytes without touching
-     * the source.
-     *
-     * Small reads (`length <= buffer fill`) are served entirely from the
-     * internal buffer. Reads larger than what the buffer currently holds
-     * drain the buffer first and then bypass it, reading the remainder
-     * directly into the destination Bytes — no extra copy.
-     *
-     * @param length    Maximum number of bytes to read. Must be >= 0.
-     *
-     * @return A new Bytes containing the data read. Length is in `[0, length]`;
-     *         a result strictly shorter than `length` means EOF.
-     *
-     * @see readinto, readline
-     *
-     * @example
-     *     br.read(0)        # b""
-     *     br.read(16)       # up to 16 bytes
-     */
+    @brief Read up to `length` bytes from the buffered source.
+
+    The result is **at most** `length` bytes: a shorter Bytes is
+    returned when the source hits EOF before `length` bytes have been
+    consumed. `length == 0` returns an empty Bytes without touching
+    the source.
+
+    Small reads (`length <= buffer fill`) are served entirely from the
+    internal buffer. Reads larger than what the buffer currently holds
+    drain the buffer first and then bypass it, reading the remainder
+    directly into the destination Bytes — no extra copy.
+
+    @param length    Maximum number of bytes to read. Must be >= 0.
+
+    @return A new Bytes containing the data read. Length is in `[0, length]`;
+            a result strictly shorter than `length` means EOF.
+
+    @see readinto, readline
+
+    @example
+        br.read(0)        # b""
+        br.read(16)       # up to 16 bytes
+    */
     pub func read(length) {
         if length == 0 {
             return Bytes()
@@ -160,33 +160,33 @@ pub class BufferedReader impl LineReadable {
     }
 
     /**
-     * @brief Read up to `length` bytes from the source into `buffer`,
-     * starting at `offset`.
-     *
-     * Equivalent in spirit to `read`, but writes into a caller-supplied
-     * Bytes instead of allocating a new one. Useful for filling
-     * pre-allocated buffers in tight loops and for code that wants to
-     * own the buffer's lifetime explicitly.
-     *
-     * Like `read`, the call returns early on EOF: fewer than `length`
-     * bytes may be written, and the caller should check the return value.
-     *
-     * @param buffer    Destination Bytes. Must be mutable and have at
-     *                  least `offset + length` bytes of length.
-     * @param offset    Byte index in `buffer` at which to start writing.
-     * @param length    Maximum number of bytes to read.
-     *
-     * @return The number of bytes actually written to `buffer`. A value
-     *         strictly smaller than `length` indicates EOF on the source.
-     *
-     * @panic ValueError  When `offset` or `length` is negative.
-     *
-     * @see read, readline
-     *
-     * @example
-     *     dst := Bytes(len=4096)
-     *     n   := br.readinto(dst, 0, dst.length())   # fill dst
-     */
+    @brief Read up to `length` bytes from the source into `buffer`,
+    starting at `offset`.
+
+    Equivalent in spirit to `read`, but writes into a caller-supplied
+    Bytes instead of allocating a new one. Useful for filling
+    pre-allocated buffers in tight loops and for code that wants to
+    own the buffer's lifetime explicitly.
+
+    Like `read`, the call returns early on EOF: fewer than `length`
+    bytes may be written, and the caller should check the return value.
+
+    @param buffer    Destination Bytes. Must be mutable and have at
+                     least `offset + length` bytes of length.
+    @param offset    Byte index in `buffer` at which to start writing.
+    @param length    Maximum number of bytes to read.
+
+    @return The number of bytes actually written to `buffer`. A value
+            strictly smaller than `length` indicates EOF on the source.
+
+    @panic ValueError  When `offset` or `length` is negative.
+
+    @see read, readline
+
+    @example
+        dst := Bytes(len=4096)
+        n   := br.readinto(dst, 0, dst.length())   # fill dst
+    */
     pub func readinto(buffer, offset, length) {
         if offset < 0 {
             panic ValueError("offset cannot be less than zero")
@@ -236,35 +236,35 @@ pub class BufferedReader impl LineReadable {
     }
 
     /**
-     * @brief Read one line, up to and including the trailing newline.
-     *
-     * Scans the buffered input for the first `\n` byte and returns
-     * everything from the current position through (and including) that
-     * newline. If `length` is non-negative the result is additionally
-     * truncated to `length` bytes.
-     *
-     * EOF cases:
-     *   - source ends with `\n` ⇒ the final line includes its newline.
-     *   - source ends without `\n` ⇒ the final line is returned without one.
-     *   - source already at EOF ⇒ an empty Bytes is returned.
-     *
-     * Pass `length = -1` for the common "read one full line" case.
-     * Use a non-negative `length` to defend against pathological
-     * inputs (e.g. a multi-MiB line that should not be loaded whole).
-     *
-     * @param length   Maximum bytes to return. Pass -1 for unbounded.
-     *                 0 returns an empty Bytes without touching the source.
-     *
-     * @return A new Bytes containing the line (with or without trailing
-     *         newline, see above).
-     *
-     * @see read, readinto
-     *
-     * @example
-     *     br.readline(-1)     # one full line, may include \n
-     *     br.readline(80)     # at most 80 bytes
-     *     br.readline(0)      # b""
-     */
+    @brief Read one line, up to and including the trailing newline.
+
+    Scans the buffered input for the first `\n` byte and returns
+    everything from the current position through (and including) that
+    newline. If `length` is non-negative the result is additionally
+    truncated to `length` bytes.
+
+    EOF cases:
+      - source ends with `\n` ⇒ the final line includes its newline.
+      - source ends without `\n` ⇒ the final line is returned without one.
+      - source already at EOF ⇒ an empty Bytes is returned.
+
+    Pass `length = -1` for the common "read one full line" case.
+    Use a non-negative `length` to defend against pathological
+    inputs (e.g. a multi-MiB line that should not be loaded whole).
+
+    @param length   Maximum bytes to return. Pass -1 for unbounded.
+                    0 returns an empty Bytes without touching the source.
+
+    @return A new Bytes containing the line (with or without trailing
+            newline, see above).
+
+    @see read, readinto
+
+    @example
+        br.readline(-1)     # one full line, may include \n
+        br.readline(80)     # at most 80 bytes
+        br.readline(0)      # b""
+    */
     pub func readline(length) {
         var retval = nil
 

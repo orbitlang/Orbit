@@ -61,7 +61,7 @@ and not yet bound.
 @example
     l := net.listen(net.parse("0.0.0.0", 8080))
     l := net.listen(net.parse("127.0.0.1", 0), backlog=512)
-    io.print(l.local_addr().unpack())      // ("127.0.0.1", 49182, @INET)
+    io.print(l.local_addr().unpack())      # ("127.0.0.1", 49182, @INET)
 */
 pub func listen(addr, backlog=128, reuse_addr=true) {
     l := new tcp.TCPListener(addr)

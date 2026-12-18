@@ -3,26 +3,26 @@
 # Licensed under the Apache License v2.0
 
 /*!
- * @brief Result of a single match attempt.
- *
- * A `Match` wraps the native `pcre2_match_data` produced by `Pattern.match`
- * and exposes the match state, the captured offsets, and the captured
- * substrings. All offsets are **byte** offsets into the subject (PCRE2 works
- * on bytes): String subjects are sliced with the byte-oriented API
- * (`byte_substring`), never with codepoint indices.
- *
- * Instances are created by `Pattern`; there is no reason to construct one
- * directly.
- *
- * @example
- *     import Pattern from "regex/pattern"
- *
- *     m := new Pattern("(\\w+)@(\\w+)").match("hi bob@example !")
- *     m.matched()   # true
- *     m.group(0)    # "bob@example"
- *     m.group(1)    # "bob"
- *     m.start()     # 3
- */
+@brief Result of a single match attempt.
+
+A `Match` wraps the native `pcre2_match_data` produced by `Pattern.match`
+and exposes the match state, the captured offsets, and the captured
+substrings. All offsets are **byte** offsets into the subject (PCRE2 works
+on bytes): String subjects are sliced with the byte-oriented API
+(`byte_substring`), never with codepoint indices.
+
+Instances are created by `Pattern`; there is no reason to construct one
+directly.
+
+@example
+    import Pattern from "regex/pattern"
+
+    m := new Pattern("(\\w+)@(\\w+)").match("hi bob@example !")
+    m.matched()   # true
+    m.group(0)    # "bob@example"
+    m.group(1)    # "bob"
+    m.start()     # 3
+*/
 
 native from "libpcre2-8" {
     func pcre2_get_ovector_pointer_8(md: ptr): ptr as pcre2_get_ovector_pointer

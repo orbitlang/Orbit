@@ -254,8 +254,8 @@ A Context can be handed to `eval` to run code in a custom namespace.
 @see eval
 
 @example
-    let empty = Context()              // empty namespace
-    let snap  = Context(clone=true)    // copy of the current scope
+    let empty = Context()              # empty namespace
+    let snap  = Context(clone=true)    # copy of the current scope
 )DOC", 0, "clone", false, false) {
     PCHECK_ENTRIES(params, PCHECK_DEF("clone", true, InstanceType::BOOLEAN));
     PCHECK_CHECK(params);

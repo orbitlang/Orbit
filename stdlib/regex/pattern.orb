@@ -3,28 +3,28 @@
 # Licensed under the Apache License v2.0
 
 /*!
- * @brief Compiled PCRE2 pattern and matching operations.
- *
- * `Pattern` compiles a regular expression once (against the shared
- * `GLOBAL_COMPILE_CONTEXT`) and exposes the matching primitives built on top
- * of it: `match`/`find` for a single attempt, `findall` for iterating every
- * match (zero-width matches included), `replace` for building a copy with
- * matches substituted, and `split` for cutting a subject at each match
- * boundary.
- *
- * Subjects can be String or Bytes; every offset exchanged with this class is
- * a **byte** offset. For UTF-8 subjects compile the pattern with
- * `flags.COMPILE_UTF | flags.COMPILE_UCP`.
- *
- * @example
- *     import Pattern from "regex/pattern"
- *     import "regex/flags"
- *
- *     p := new Pattern("\\w+", compile_options=flags.COMPILE_UTF | flags.COMPILE_UCP)
- *     for var m in p.findall("café ☕ bar") {
- *         io.print(m.group(0))
- *     }
- */
+@brief Compiled PCRE2 pattern and matching operations.
+
+`Pattern` compiles a regular expression once (against the shared
+`GLOBAL_COMPILE_CONTEXT`) and exposes the matching primitives built on top
+of it: `match`/`find` for a single attempt, `findall` for iterating every
+match (zero-width matches included), `replace` for building a copy with
+matches substituted, and `split` for cutting a subject at each match
+boundary.
+
+Subjects can be String or Bytes; every offset exchanged with this class is
+a **byte** offset. For UTF-8 subjects compile the pattern with
+`flags.COMPILE_UTF | flags.COMPILE_UCP`.
+
+@example
+    import Pattern from "regex/pattern"
+    import "regex/flags"
+
+    p := new Pattern("\\w+", compile_options=flags.COMPILE_UTF | flags.COMPILE_UCP)
+    for var m in p.findall("café ☕ bar") {
+        io.print(m.group(0))
+    }
+*/
 
 import "ffi"
 

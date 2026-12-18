@@ -204,8 +204,8 @@ RUNTIME_FUNCTION(channel_create, create,
 @see close, try_send, try_recv
 
 @example
-    let unbuf = Chan.create()       // unbuffered
-    let buf   = Chan.create(4)      // buffered, capacity 4
+    let unbuf = Chan.create()             # unbuffered
+    let buf   = Chan.create(capacity=4)   # buffered, capacity 4
 )DOC", 0, "capacity", false, false) {
     PCHECK_ENTRIES(params, PCHECK_DEF("capacity", true, InstanceType::NUMBER));
     PCHECK_CHECK(params);
@@ -248,8 +248,8 @@ lifetime of the channel.
 @see length
 
 @example
-    Chan().capacity()    // 0
-    Chan(4).capacity()   // 4
+    Chan().capacity()    # 0
+    Chan(4).capacity()   # 4
 )DOC", 1, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);
@@ -281,8 +281,8 @@ It is a programming error to close a channel twice.
     let ch = Chan(1)
     ch.try_send(1)
     ch.close()
-    ch.try_recv()    // Result(1, true)
-    ch.try_recv()    // Result(nil, false)
+    ch.try_recv()    # Result(1, true)
+    ch.try_recv()    # Result(nil, false)
 )DOC", 1, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);
@@ -308,9 +308,9 @@ useful for diagnostics and best-effort logic, not for synchronisation.
 
 @example
     let ch = Chan()
-    ch.is_closed()   // false
+    ch.is_closed()   # false
     ch.close()
-    ch.is_closed()   // true
+    ch.is_closed()   # true
 )DOC", 1, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);
@@ -334,7 +334,7 @@ For an unbuffered channel this is always 0 outside of a transient hand-off.
     let ch = Chan(4)
     ch.try_send(1)
     ch.try_send(2)
-    ch.length()      // 2
+    ch.length()      # 2
 )DOC", 1, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);
@@ -366,8 +366,8 @@ returns false instead of blocking.
 
 @example
     let ch = Chan(1)
-    ch.try_send(1)   // true
-    ch.try_send(2)   // false — buffer full
+    ch.try_send(1)   # true
+    ch.try_send(2)   # false — buffer full
 )DOC", 2, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("value", true));
@@ -400,9 +400,9 @@ Use `is_closed()` to disambiguate the two `false` cases when needed.
 
 @example
     let ch = Chan(1)
-    ch.try_recv()    // Result(nil, false)
+    ch.try_recv()    # Result(nil, false)
     ch.try_send(1)
-    ch.try_recv()    // Result(1, true)
+    ch.try_recv()    # Result(1, true)
 )DOC", 1, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);

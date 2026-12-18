@@ -88,7 +88,7 @@ RUNTIME_FUNCTION(result_ok, ok,
 
 @example
     let r = Result.ok(42)
-    r.unwrap()    // 42
+    r.unwrap()    # 42
 )DOC", 1, nullptr, false, false) {
     return HOObject(ResultNew(O_GET_ISOLATE(_func), argv[0], true));
 }
@@ -105,7 +105,7 @@ RUNTIME_FUNCTION(result_error, error,
 
 @example
     let r = Result.error("something went wrong")
-    r.unwrap_err()    // "something went wrong"
+    r.unwrap_err()    # "something went wrong"
 )DOC", 1, nullptr, false, false) {
     return HOObject(ResultNew(O_GET_ISOLATE(_func), argv[0], false));
 }
@@ -124,8 +124,8 @@ error result raises a TypeError.
 @see unwrap_err, unwrap_or
 
 @example
-    Result.ok(42).unwrap()      // 42
-    Result.error(42).unwrap()   // panic!
+    Result.ok(42).unwrap()      # 42
+    Result.error(42).unwrap()   # panic!
 )DOC", 1, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);
@@ -159,8 +159,8 @@ an ok result raises a TypeError.
 @see unwrap, unwrap_or
 
 @example
-    Result.error(42).unwrap_err()   // 42
-    Result.ok(42).unwrap_err()      // panic!
+    Result.error(42).unwrap_err()   # 42
+    Result.ok(42).unwrap_err()      # panic!
 )DOC", 1, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);
@@ -194,8 +194,8 @@ provided `default` is returned instead.
 @see unwrap, unwrap_err
 
 @example
-    Result.ok(42).unwrap_or(0)      // 42
-    Result.error(42).unwrap_or(0)   // 0
+    Result.ok(42).unwrap_or(0)      # 42
+    Result.error(42).unwrap_or(0)   # 0
 )DOC", 2, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("default", false));

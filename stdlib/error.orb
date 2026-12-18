@@ -3,17 +3,17 @@
 # Licensed under the Apache License v2.0
 
 /*!
- * @brief Standard error constructors aligned with the kinds raised by the Orbit engine.
- *
- * Each `pub let` here is a partial application of `Error.create(@Kind)` —
- * call it with a reason (and optional details) to build a fully-formed
- * Error. Catching is symmetric across user- and engine-raised errors
- * because the kind atom is the same on both sides.
- *
- * @example
- *     panic ValueError("count must be positive")
- *     panic OSError("read failed", details=3)
- */
+@brief Standard error constructors aligned with the kinds raised by the Orbit engine.
+
+Each `pub let` here is a partial application of `Error.create(@Kind)` —
+call it with a reason (and optional details) to build a fully-formed
+Error. Catching is symmetric across user- and engine-raised errors
+because the kind atom is the same on both sides.
+
+@example
+    panic ValueError("count must be positive")
+    panic OSError("read failed", details=3)
+*/
 
 # ── Contract ───────────────────────────────────────────────────────────
 

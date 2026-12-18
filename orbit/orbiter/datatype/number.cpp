@@ -405,8 +405,8 @@ RUNTIME_METHOD(number_abs, abs,
 @see clamp
 
 @example
-    (-7).abs()    // 7
-    (3).abs()     // 3
+    (-7).abs()    # 7
+    (3).abs()     # 3
 )DOC", 1, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);
@@ -429,10 +429,10 @@ Zero requires 0 bits.
 @return A new Int in the range [0, 63].
 
 @example
-    (0).bit_length()     // 0
-    (1).bit_length()     // 1
-    (255).bit_length()   // 8
-    (-128).bit_length()  // 7
+    (0).bit_length()     # 0
+    (1).bit_length()     # 1
+    (255).bit_length()   # 8
+    (-128).bit_length()  # 7
 )DOC", 1, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);
@@ -469,9 +469,9 @@ RUNTIME_METHOD(number_clamp, clamp,
 @see min, max
 
 @example
-    (5).clamp(0, 10)    // 5
-    (-1).clamp(0, 10)   // 0
-    (12).clamp(0, 10)   // 10
+    (5).clamp(0, 10)    # 5
+    (-1).clamp(0, 10)   # 0
+    (12).clamp(0, 10)   # 10
 )DOC", 3, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("lo", false, InstanceType::NUMBER),
@@ -505,9 +505,9 @@ non-negative; negative inputs are treated as their absolute values.
 @panic TypeError  When `other` is not an Int.
 
 @example
-    (12).gcd(8)     // 4
-    (0).gcd(5)      // 5
-    (-6).gcd(9)     // 3
+    (12).gcd(8)     # 4
+    (0).gcd(5)      # 5
+    (-6).gcd(9)     # 3
 )DOC", 2, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("other", false, InstanceType::NUMBER));
@@ -532,8 +532,8 @@ RUNTIME_METHOD(number_is_even, is_even,
 @see is_odd
 
 @example
-    (4).is_even()    // true
-    (7).is_even()    // false
+    (4).is_even()    # true
+    (7).is_even()    # false
 )DOC", 1, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);
@@ -550,8 +550,8 @@ RUNTIME_METHOD(number_is_odd, is_odd,
 @see is_even
 
 @example
-    (3).is_odd()    // true
-    (8).is_odd()    // false
+    (3).is_odd()    # true
+    (8).is_odd()    # false
 )DOC", 1, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);
@@ -572,8 +572,8 @@ RUNTIME_METHOD(number_max, max,
 @see min, clamp
 
 @example
-    (3).max(7)    // 7
-    (5).max(2)    // 5
+    (3).max(7)    # 7
+    (5).max(2)    # 5
 )DOC", 2, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("other", false, InstanceType::NUMBER));
@@ -602,8 +602,8 @@ RUNTIME_METHOD(number_min, min,
 @see max, clamp
 
 @example
-    (3).min(7)    // 3
-    (5).min(2)    // 2
+    (3).min(7)    # 3
+    (5).min(2)    # 2
 )DOC", 2, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("other", false, InstanceType::NUMBER));
@@ -635,9 +635,9 @@ Uses fast binary exponentiation.  Negative exponents return 0
 @see sqrt
 
 @example
-    (2).pow(10)    // 1024
-    (3).pow(0)     // 1
-    (5).pow(-1)    // 0
+    (2).pow(10)    # 1024
+    (3).pow(0)     # 1
+    (5).pow(-1)    # 0
 )DOC", 2, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("exp", false, InstanceType::NUMBER));
@@ -683,9 +683,9 @@ Returns NaN when self is negative, following IEEE 754 semantics.
 @see pow
 
 @example
-    (9).sqrt()     // 3.0
-    (2).sqrt()     // 1.4142135623...
-    (-1).sqrt()    // nan
+    (9).sqrt()     # 3.0
+    (2).sqrt()     # 1.4142135623...
+    (-1).sqrt()    # nan
 )DOC", 1, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);

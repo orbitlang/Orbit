@@ -3,23 +3,23 @@
 # Licensed under the Apache License v2.0
 
 /*!
- * @brief PCRE2 compile context configuration.
- *
- * A `CompileContext` wraps a native `pcre2_compile_context` and controls how
- * patterns are compiled: newline convention, `\R` behavior, extra options,
- * and safety limits (maximum pattern length, parentheses nesting).
- *
- * The module also creates `GLOBAL_COMPILE_CONTEXT`, the shared context every
- * `Pattern` compiles against. It defaults to `NEWLINE_ANYCRLF` and a 64 KiB
- * pattern-length limit; tune it at startup (before compiling patterns) or
- * `clone()` it to derive a customized copy.
- *
- * @example
- *     import GLOBAL_COMPILE_CONTEXT from "regex/compile"
- *     import "regex/flags"
- *
- *     GLOBAL_COMPILE_CONTEXT.set_newline(flags.NEWLINE_LF)
- */
+@brief PCRE2 compile context configuration.
+
+A `CompileContext` wraps a native `pcre2_compile_context` and controls how
+patterns are compiled: newline convention, `\R` behavior, extra options,
+and safety limits (maximum pattern length, parentheses nesting).
+
+The module also creates `GLOBAL_COMPILE_CONTEXT`, the shared context every
+`Pattern` compiles against. It defaults to `NEWLINE_ANYCRLF` and a 64 KiB
+pattern-length limit; tune it at startup (before compiling patterns) or
+`clone()` it to derive a customized copy.
+
+@example
+    import GLOBAL_COMPILE_CONTEXT from "regex/compile"
+    import "regex/flags"
+
+    GLOBAL_COMPILE_CONTEXT.set_newline(flags.NEWLINE_LF)
+*/
 
 import "regex/error"
 import "regex/flags"

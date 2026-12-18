@@ -461,7 +461,7 @@ RUNTIME_METHOD(list_append, append,
     let l = []
     l.append(1)
     l.append(2)
-    l.length()    // 2
+    l.length()    # 2
 )DOC", 2, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);
@@ -485,7 +485,7 @@ The backing buffer is retained for reuse; only the length is reset to zero.
 @example
     let l = [1, 2, 3]
     l.clear()
-    l.length()    // 0
+    l.length()    # 0
 )DOC", 1, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);
@@ -512,8 +512,8 @@ Uses structural equality (==) for comparison.
 @see count, index
 
 @example
-    [1, 2, 3].contains(2)    // true
-    [1, 2, 3].contains(9)    // false
+    [1, 2, 3].contains(2)    # true
+    [1, 2, 3].contains(9)    # false
 )DOC", 2, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);
@@ -548,8 +548,8 @@ Uses structural equality (==) for comparison.
 @see contains, index
 
 @example
-    [1, 2, 2, 3].count(2)    // 2
-    [1, 2, 3].count(9)        // 0
+    [1, 2, 2, 3].count(2)    # 2
+    [1, 2, 3].count(9)        # 0
 )DOC", 2, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);
@@ -591,7 +591,7 @@ RUNTIME_METHOD(list_extend, extend,
 @example
     let l = [1, 2]
     l.extend([3, 4])
-    l.length()    // 4
+    l.length()    # 4
 )DOC", 2, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("other", false, InstanceType::LIST, InstanceType::TUPLE)
@@ -619,8 +619,8 @@ Uses structural equality (==) for comparison.
 @see contains, count
 
 @example
-    [10, 20, 30].index(20)    // 1
-    [10, 20, 30].index(99)    // -1
+    [10, 20, 30].index(20)    # 1
+    [10, 20, 30].index(99)    # -1
 )DOC", 2, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);
@@ -665,7 +665,7 @@ If `index` is beyond the end of the list the element is appended.
 @example
     let l = [1, 3]
     l.insert(1, "hello")
-    l.get(1)    // "hello"
+    l.get(1)    # "hello"
 )DOC", 3, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("index", false, InstanceType::NUMBER)
@@ -692,8 +692,8 @@ RUNTIME_METHOD(list_length, length,
 @see get, clear
 
 @example
-    [1, 2, 3].length()    // 3
-    [].length()            // 0
+    [1, 2, 3].length()    # 3
+    [].length()            # 0
 )DOC", 1, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);
@@ -718,7 +718,7 @@ RUNTIME_METHOD(list_prepend, prepend,
 @example
     let l = [2, 3]
     l.prepend(1)
-    l.get(0)    // 1
+    l.get(0)    # 1
 )DOC", 2, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);
@@ -747,7 +747,7 @@ If the index is out of range the list is left unchanged.
 @example
     let l = [1, 2, 3]
     l.remove(1)
-    l.length()    // 2
+    l.length()    # 2
 )DOC", 2, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("index", false, InstanceType::NUMBER));

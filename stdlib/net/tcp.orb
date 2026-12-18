@@ -46,7 +46,7 @@ right after `new`, not after `listen`.
     defer l.close()
 
     l.listen(backlog=128)
-    io.print(l.local_addr().unpack())    // ("127.0.0.1", 49182, @INET)
+    io.print(l.local_addr().unpack())    # ("127.0.0.1", 49182, @INET)
 
     loop {
         conn := l.accept()
@@ -82,8 +82,8 @@ pub class TCPListener impl Socket {
                       instance.
 
     @example
-        new TCPListener(net.parse("0.0.0.0", 8080))     // every interface
-        new TCPListener(net.parse("127.0.0.1", 0))      // loopback, any port
+        new TCPListener(net.parse("0.0.0.0", 8080))     # every interface
+        new TCPListener(net.parse("127.0.0.1", 0))      # loopback, any port
     */
     pub init(addr) {
         _, _, family := addr.unpack()
@@ -116,8 +116,8 @@ pub class TCPListener impl Socket {
     @see listen, close
 
     @example
-        conn := l.accept()               // waits as long as it takes
-        conn := l.accept(timeout=5000)   // OSError after five seconds
+        conn := l.accept()               # waits as long as it takes
+        conn := l.accept(timeout=5000)   # OSError after five seconds
     */
     pub func accept(timeout=0) {
         if self.state == @OPEN {
@@ -163,7 +163,7 @@ pub class TCPListener impl Socket {
 
     @example
         l := new TCPListener(net.parse("0.0.0.0", 8080))
-        set_an_option(l.fileno())        // before listen, while it is unbound
+        set_an_option(l.fileno())        # before listen, while it is unbound
         l.listen()
     */
     pub func fileno() {
@@ -196,7 +196,7 @@ pub class TCPListener impl Socket {
     @see accept, local_addr
 
     @example
-        l.listen()                                   // 128 pending, address reused
+        l.listen()                                   # 128 pending, address reused
         l.listen(backlog=512, reuse_addr=false)
     */
     pub func listen(backlog=128, reuse_addr=true) {
@@ -231,9 +231,9 @@ pub class TCPListener impl Socket {
 
     @example
         l := new TCPListener(net.parse("127.0.0.1", 0))
-        io.print(l.local_addr().unpack())    // ("127.0.0.1", 0, @INET)
+        io.print(l.local_addr().unpack())    # ("127.0.0.1", 0, @INET)
         l.listen()
-        io.print(l.local_addr().unpack())    // ("127.0.0.1", 49182, @INET)
+        io.print(l.local_addr().unpack())    # ("127.0.0.1", 49182, @INET)
     */
     pub func local_addr() {
         if self.state == @OPEN {
@@ -359,7 +359,7 @@ pub class TCPStream impl Socket + Readable + Writeable {
 
     @example
         data := conn.read(4096)
-        if data.length() == 0 {          // the peer is done sending
+        if data.length() == 0 {          # the peer is done sending
             conn.close()
         }
     */
@@ -419,8 +419,8 @@ pub class TCPStream impl Socket + Readable + Writeable {
     @see read, recv_into, send
 
     @example
-        conn.recv(4096)                 // waits as long as it takes
-        conn.recv(4096, timeout=2000)   // OSError after two seconds
+        conn.recv(4096)                 # waits as long as it takes
+        conn.recv(4096, timeout=2000)   # OSError after two seconds
     */
     pub func recv(length, timeout=0) {
         return self.handle.recv(length, timeout=timeout)
@@ -484,7 +484,7 @@ pub class TCPStream impl Socket + Readable + Writeable {
     @see write, recv
 
     @example
-        conn.send(b"pong")                 // 4
+        conn.send(b"pong")                 # 4
         conn.send(payload, timeout=5000)
     */
     pub func send(buffer, timeout=0) {

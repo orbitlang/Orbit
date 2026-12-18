@@ -5,19 +5,19 @@
 import "::orbit::runtime"
 
 /*!
- * @brief Runtime environment introspection.
- *
- * Orbit-facing surface over the native `::orbit::runtime` module: the host
- * platform and executable path, the active interpreter configuration, the
- * program's argument vector, and the engine version — both the whole string
- * and its parsed `major` / `minor` / `patch` components.
- *
- * @example
- *     import "runtime"
- *     io.print(runtime.version)            # e.g. "0.1.0-alpha"
- *     io.print(runtime.version_major)      # "0"
- *     for arg in runtime.get_argv() { io.print(arg) }
- */
+@brief Runtime environment introspection.
+
+Orbit-facing surface over the native `::orbit::runtime` module: the host
+platform and executable path, the active interpreter configuration, the
+program's argument vector, and the engine version — both the whole string
+and its parsed `major` / `minor` / `patch` components.
+
+@example
+    import "runtime"
+    io.print(runtime.version)            # e.g. "0.1.0-alpha"
+    io.print(runtime.version_major)      # "0"
+    for arg in runtime.get_argv() { io.print(arg) }
+*/
 
 # Absolute path of the running interpreter executable.
 pub let executable = runtime.executable

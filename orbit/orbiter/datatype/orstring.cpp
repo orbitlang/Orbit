@@ -589,8 +589,8 @@ codepoints.
 @see substring, length
 
 @example
-    "hello".at(1)     // "e"
-    "héllo".at(1)     // "é"
+    "hello".at(1)     # "e"
+    "héllo".at(1)     # "é"
 )DOC", 2, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("index", false, InstanceType::NUMBER));
@@ -649,8 +649,8 @@ byte-oriented APIs (FFI, I/O) that need the real buffer size.
 @see length, is_ascii
 
 @example
-    "hello".byte_length()    // 5  (same as length())
-    "héllo".byte_length()    // 6  (é takes 2 bytes; length() is 5)
+    "hello".byte_length()    # 5  (same as length())
+    "héllo".byte_length()    # 6  (é takes 2 bytes; length() is 5)
 )DOC", 1, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);
@@ -686,9 +686,9 @@ rejected rather than producing invalid UTF-8.
 @see substring, byte_length, find
 
 @example
-    "hello".byte_substring(1, 4)    // "ell"
-    "héllo".byte_substring(0, 3)    // "hé"  (é spans bytes 1..2)
-    "héllo".byte_substring(0, 2)    // ValueError: splits 'é'
+    "hello".byte_substring(1, 4)    # "ell"
+    "héllo".byte_substring(0, 3)    # "hé"  (é spans bytes 1..2)
+    "héllo".byte_substring(0, 2)    # ValueError: splits 'é'
 )DOC", 3, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("start", false, InstanceType::NUMBER),
@@ -759,9 +759,9 @@ zero-width regex match on a UTF-8 subject.
 @see byte_length, byte_substring, at
 
 @example
-    "héllo".next_codepoint(0)    // 1  (h is 1 byte)
-    "héllo".next_codepoint(1)    // 3  (é spans bytes 1..2)
-    "héllo".next_codepoint(2)    // 3  (offset was mid-é; snap to next boundary)
+    "héllo".next_codepoint(0)    # 1  (h is 1 byte)
+    "héllo".next_codepoint(1)    # 3  (é spans bytes 1..2)
+    "héllo".next_codepoint(2)    # 3  (offset was mid-é; snap to next boundary)
 )DOC", 2, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("offset", false, InstanceType::NUMBER));
@@ -823,8 +823,8 @@ RUNTIME_METHOD(string_contains, contains,
 @see find, count
 
 @example
-    "hello".contains("ell")    // true
-    "hello".contains("xyz")    // false
+    "hello".contains("ell")    # true
+    "hello".contains("xyz")    # false
 )DOC", 2, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("sub", false, InstanceType::STRING));
@@ -848,9 +848,9 @@ Returns 0 when sub is empty.
 @see contains, find
 
 @example
-    "banana".count("an")    // 2
-    "hello".count("l")      // 2
-    "hello".count("x")      // 0
+    "banana".count("an")    # 2
+    "hello".count("l")      # 2
+    "hello".count("x")      # 0
 )DOC", 2, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("sub", false, InstanceType::STRING));
@@ -895,8 +895,8 @@ RUNTIME_METHOD(string_ends_with, ends_with,
 @see starts_with
 
 @example
-    "hello".ends_with("llo")    // true
-    "hello".ends_with("hel")    // false
+    "hello".ends_with("llo")    # true
+    "hello".ends_with("hel")    # false
 )DOC", 2, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("suffix", false, InstanceType::STRING));
@@ -927,9 +927,9 @@ string starting at the first match, for ASCII and multi-byte strings alike.
 @see rfind, contains, substring
 
 @example
-    "hello".find("ll")     // 2
-    "héllo".find("llo")    // 2  (codepoints, not bytes)
-    "hello".find("x")      // -1
+    "hello".find("ll")     # 2
+    "héllo".find("llo")    # 2  (codepoints, not bytes)
+    "hello".find("x")      # -1
 )DOC", 2, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("sub", false, InstanceType::STRING));
@@ -960,8 +960,8 @@ RUNTIME_METHOD(string_is_ascii, is_ascii,
 @see bytes
 
 @example
-    "hello".is_ascii()    // true
-    "héllo".is_ascii()    // false
+    "hello".is_ascii()    # true
+    "héllo".is_ascii()    # false
 )DOC", 1, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);
@@ -980,8 +980,8 @@ For ASCII strings this equals the byte length.
 @see bytes
 
 @example
-    "hello".length()    // 5
-    "".length()         // 0
+    "hello".length()    # 5
+    "".length()         # 0
 )DOC", 1, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);
@@ -1006,8 +1006,8 @@ Non-ASCII bytes are passed through unchanged.
 @see upper
 
 @example
-    "Hello World".lower()    // "hello world"
-    "ABC123".lower()         // "abc123"
+    "Hello World".lower()    # "hello world"
+    "ABC123".lower()         # "abc123"
 )DOC", 1, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);
@@ -1052,8 +1052,8 @@ as a set of codepoints: leading codepoints of self that appear in
 @see rstrip, strip
 
 @example
-    "  hello  ".lstrip()       // "hello  "
-    "xxhello".lstrip("x")      // "hello"
+    "  hello  ".lstrip()          # "hello  "
+    "xxhello".lstrip(chars="x")   # "hello"
 )DOC", 1, "chars", false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("chars", true, InstanceType::STRING));
@@ -1106,8 +1106,8 @@ Returns self unchanged when old is empty.
 @see find, split
 
 @example
-    "hello".replace("l", "r")          // "herro"
-    "ababab".replace("a", "X", 2)      // "XbXbab"
+    "hello".replace("l", "r")           # "herro"
+    "ababab".replace("a", "X", max=2)   # "XbXbab"
 )DOC", 3, "max", false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("old", false, InstanceType::STRING),
@@ -1185,9 +1185,9 @@ multi-byte strings alike.
 @see find, substring
 
 @example
-    "hello".rfind("l")     // 3
-    "héllo".rfind("l")     // 3  (codepoints, not bytes)
-    "hello".rfind("x")     // -1
+    "hello".rfind("l")     # 3
+    "héllo".rfind("l")     # 3  (codepoints, not bytes)
+    "hello".rfind("x")     # -1
 )DOC", 2, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("sub", false, InstanceType::STRING));
@@ -1227,8 +1227,8 @@ as a set of codepoints: trailing codepoints of self that appear in
 @see lstrip, strip
 
 @example
-    "  hello  ".rstrip()       // "  hello"
-    "helloxx".rstrip("x")      // "hello"
+    "  hello  ".rstrip()          # "  hello"
+    "helloxx".rstrip(chars="x")   # "hello"
 )DOC", 1, "chars", false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("chars", true, InstanceType::STRING));
@@ -1275,7 +1275,7 @@ When called without a separator (or with nil), splits on runs of ASCII whitespac
 (` `, `\t`, `\n`, `\v`, `\f`, `\r`) and drops empty leading/trailing/interior segments.
 
 When called with an explicit separator, performs exact (non-overlapping) matching
-and preserves empty leading/trailing segments; "aaaa".split("aa") → ["", "", ""].
+and preserves empty leading/trailing segments; "aaaa".split(sep="aa") → ["", "", ""].
 
 @param sep?  The separator string, or nil for whitespace split. Must not be empty
              when provided.
@@ -1290,9 +1290,9 @@ and preserves empty leading/trailing segments; "aaaa".split("aa") → ["", "", "
 @see splitlines, replace, find
 
 @example
-    "a,b,c".split(sep=",")          // ["a", "b", "c"]
-    "a,b,c,d".split(sep=",", max=2) // ["a", "b", "c,d"]
-    "  a  b  c ".split(max=1)       // ["a", "b  c "]
+    "a,b,c".split(sep=",")          # ["a", "b", "c"]
+    "a,b,c,d".split(sep=",", max=2) # ["a", "b", "c,d"]
+    "  a  b  c ".split(max=1)       # ["a", "b  c "]
 )DOC", 1, "sep, max", false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("sep", true, InstanceType::STRING, InstanceType::NIL),
@@ -1361,11 +1361,11 @@ returns an empty list.
 @see split
 
 @example
-    "a\nb\nc".splitlines()                                  // ["a", "b", "c"]
-    "a\r\nb\rc".splitlines()                                // ["a", "b", "c"]
-    "a\nb\n".splitlines()                                   // ["a", "b"]
-    "a\nb".splitlines(keepends=true)                        // ["a\n", "b"]
-    "a\r\nb".splitlines(keepends=false, universal=false)    // ["a\r", "b"]
+    "a\nb\nc".splitlines()                                  # ["a", "b", "c"]
+    "a\r\nb\rc".splitlines()                                # ["a", "b", "c"]
+    "a\nb\n".splitlines()                                   # ["a", "b"]
+    "a\nb".splitlines(keepends=true)                        # ["a\n", "b"]
+    "a\r\nb".splitlines(keepends=false, universal=false)    # ["a\r", "b"]
 )DOC", 1, "keepends, universal", false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("keepends", true, InstanceType::BOOLEAN),
@@ -1403,8 +1403,8 @@ RUNTIME_METHOD(string_starts_with, starts_with,
 @see ends_with
 
 @example
-    "hello".starts_with("hel")    // true
-    "hello".starts_with("llo")    // false
+    "hello".starts_with("hel")    # true
+    "hello".starts_with("llo")    # false
 )DOC", 2, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("prefix", false, InstanceType::STRING));
@@ -1433,7 +1433,7 @@ For String, `str()` is the identity: the receiver is returned unchanged
 @see repr
 
 @example
-    "hello".str()    // "hello"
+    "hello".str()    # "hello"
 )DOC", 1, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);
@@ -1458,8 +1458,8 @@ as a set of codepoints (full Unicode-aware, multi-byte safe).
 @see lstrip, rstrip
 
 @example
-    "  hello  ".strip()        // "hello"
-    "xxhellox".strip("x")      // "hello"
+    "  hello  ".strip()           # "hello"
+    "xxhellox".strip(chars="x")   # "hello"
 )DOC", 1, "chars", false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("chars", true, InstanceType::STRING));
@@ -1536,9 +1536,9 @@ fast and slow cases apart when it matters.
 @see length, is_ascii, split
 
 @example
-    "hello".substring(1, 4)     // "ell"
-    "héllo".substring(0, 2)     // "hé"
-    "hello".substring(2, 2)     // ""
+    "hello".substring(1, 4)     # "ell"
+    "héllo".substring(0, 2)     # "hé"
+    "hello".substring(2, 2)     # ""
 )DOC", 3, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("start", false, InstanceType::NUMBER),
@@ -1610,8 +1610,8 @@ Non-ASCII bytes are passed through unchanged.
 @see lower
 
 @example
-    "Hello World".upper()    // "HELLO WORLD"
-    "abc123".upper()         // "ABC123"
+    "Hello World".upper()    # "HELLO WORLD"
+    "abc123".upper()         # "ABC123"
 )DOC", 1, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);

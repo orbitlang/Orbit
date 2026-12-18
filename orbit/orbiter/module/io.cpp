@@ -114,8 +114,8 @@ default.
 @panic OSError  When the underlying syscall fails.
 
 @example
-    let copy = dup(fd)                    // safer: closed on exec
-    let child_in = dup(fd, cloexec=false) // inherited across exec()
+    let copy = dup(fd)                    # safer: closed on exec
+    let child_in = dup(fd, cloexec=false) # inherited across exec()
 )DOC", 1, "cloexec", false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("fd", false, InstanceType::NUMBER),
@@ -241,8 +241,8 @@ RUNTIME_FUNCTION(io_open, open,
                 `NOT_FOUND`, `PERMISSION_DENIED`, `ALREADY_EXISTS`.
 
 @example
-    let fd = open("hello.txt")                                  // read-only
-    let fd = open("out.txt", flags=O_WRITE | O_CREAT | O_TRUNC) // truncate-or-create
+    let fd = open("hello.txt")                                  # read-only
+    let fd = open("out.txt", flags=O_WRITE | O_CREAT | O_TRUNC) # truncate-or-create
     let fd = open("log.txt", flags=O_WRITE | O_CREAT | O_APPEND, mode=0o600)
 )DOC", 1, "flags, mode", false, false) {
     PCHECK_ENTRIES(params,
@@ -365,7 +365,7 @@ return of 0 means EOF.
 
 @example
     let buf = Bytes(len=1024)
-    let n   = readinto(fd, buf, 0, 1024) // 0..n holds the bytes that were just read
+    let n   = readinto(fd, buf, 0, 1024) # 0..n holds the bytes that were just read
 )DOC", 4, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("fd", false, InstanceType::NUMBER),
@@ -478,7 +478,7 @@ retrying the remainder.
 @panic OSError  When the underlying write(2) fails.
 
 @example
-    write(STDOUT, b"hello\n")  // → 6
+    write(STDOUT, b"hello\n")  # → 6
 )DOC", 2, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("fd", false, InstanceType::NUMBER),

@@ -3,18 +3,18 @@
 # Licensed under the Apache License v2.0
 
 /*!
- * @brief PCRE2 constants: newline/BSR modes, compile options, match options.
- *
- * Numeric values mirror the PCRE2 C headers. `NEWLINE_*` and `BSR_*` configure
- * a `CompileContext`; `COMPILE_*` options are passed to `Pattern` at
- * construction time; `MATCH_*` options apply to a single `Pattern.match`
- * attempt. Options of the same family combine with bitwise OR.
- *
- * @example
- *     import "regex/flags"
- *
- *     p := new Pattern("\\w+", compile_options=flags.COMPILE_UTF | flags.COMPILE_UCP)
- */
+@brief PCRE2 constants: newline/BSR modes, compile options, match options.
+
+Numeric values mirror the PCRE2 C headers. `NEWLINE_*` and `BSR_*` configure
+a `CompileContext`; `COMPILE_*` options are passed to `Pattern` at
+construction time; `MATCH_*` options apply to a single `Pattern.match`
+attempt. Options of the same family combine with bitwise OR.
+
+@example
+    import "regex/flags"
+
+    p := new Pattern("\\w+", compile_options=flags.COMPILE_UTF | flags.COMPILE_UCP)
+*/
 
 # ============================================================================
 # PCRE2 CONSTANTS

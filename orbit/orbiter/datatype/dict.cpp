@@ -388,7 +388,7 @@ RUNTIME_METHOD(dict_clear, clear,
 @example
     let d = { a: 1, b: 2 }
     d.clear()
-    d.is_empty()    // true
+    d.is_empty()    # true
 )DOC", 1, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);
@@ -414,8 +414,8 @@ RUNTIME_METHOD(dict_delete, delete,
 
 @example
     let d = { a: 1 }
-    d.delete("a")    // true
-    d.delete("a")    // false (already gone)
+    d.delete("a")    # true
+    d.delete("a")    # false (already gone)
 )DOC", 2, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);
@@ -446,7 +446,7 @@ The order matches the insertion order of the dictionary.
 
 @example
     let d = { a: 1, b: 2 }
-    d.entries()    // [("a", 1), ("b", 2)]
+    d.entries()    # [("a", 1), ("b", 2)]
 )DOC", 1, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);
@@ -488,9 +488,9 @@ RUNTIME_METHOD(dict_get, get,
 
 @example
     let d = { x: 10 }
-    d.get("x")                  // 10
-    d.get("y")                  // nil
-    d.get("y", default=0)       // 0
+    d.get("x")                  # 10
+    d.get("y")                  # nil
+    d.get("y", default=0)       # 0
 )DOC", 2, "default", false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("default", true));
@@ -524,8 +524,8 @@ RUNTIME_METHOD(dict_has, has,
 
 @example
     let d = { a: 1 }
-    d.has("a")    // true
-    d.has("b")    // false
+    d.has("a")    # true
+    d.has("b")    # false
 )DOC", 2, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("key", false)
@@ -555,8 +555,8 @@ RUNTIME_METHOD(dict_is_empty, is_empty,
 @see length, clear
 
 @example
-    ({}).is_empty()         // true
-    ({ a: 1 }).is_empty()   // false
+    ({}).is_empty()         # true
+    ({ a: 1 }).is_empty()   # false
 )DOC", 1, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);
@@ -575,7 +575,7 @@ RUNTIME_METHOD(dict_keys, keys,
 @see values, entries
 
 @example
-    { a: 1, b: 2 }.keys()    // ["a", "b"]
+    { a: 1, b: 2 }.keys()    # ["a", "b"]
 )DOC", 1, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);
@@ -592,8 +592,8 @@ RUNTIME_METHOD(dict_length, length,
 @see is_empty
 
 @example
-    { a: 1, b: 2 }.length()    // 2
-    ({}).length()               // 0
+    { a: 1, b: 2 }.length()    # 2
+    ({}).length()               # 0
 )DOC", 1, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);
@@ -622,8 +622,8 @@ Entries from other take precedence when the same key exists in both.
 @see update, copy
 
 @example
-    { a: 1 }.merge({ b: 2 })        // { a: 1, b: 2 }
-    { a: 1 }.merge({ a: 99, b: 2 }) // { a: 99, b: 2 }
+    { a: 1 }.merge({ b: 2 })        # { a: 1, b: 2 }
+    { a: 1 }.merge({ a: 99, b: 2 }) # { a: 99, b: 2 }
 )DOC", 2, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("other", false, InstanceType::DICT)
@@ -682,7 +682,7 @@ created.
 @example
     let d = {}
     d.set("x", 42)
-    d.get("x")    // 42
+    d.get("x")    # 42
 )DOC", 3, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("key", false),
@@ -716,8 +716,8 @@ No-op when other is self.
 @example
     let d = { a: 1 }
     d.update({ b: 2, a: 99 })
-    d.get("a")    // 99
-    d.get("b")    // 2
+    d.get("a")    # 99
+    d.get("b")    # 2
 )DOC", 2, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("other", false, InstanceType::DICT)
@@ -752,7 +752,7 @@ RUNTIME_METHOD(dict_values, values,
 @see keys, entries
 
 @example
-    { a: 1, b: 2 }.values()    // [1, 2]
+    { a: 1, b: 2 }.values()    # [1, 2]
 )DOC", 1, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);

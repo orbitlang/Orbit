@@ -348,8 +348,8 @@ Uses structural equality (==) for comparison.
 @see count, index
 
 @example
-    (1, 2, 3).contains(2)    // true
-    (1, 2, 3).contains(9)    // false
+    (1, 2, 3).contains(2)    # true
+    (1, 2, 3).contains(9)    # false
 )DOC", 2, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("value", false)
@@ -376,8 +376,8 @@ Uses structural equality (==) for comparison.
 @see contains, index
 
 @example
-    (1, 2, 2, 3).count(2)    // 2
-    (1, 2, 3).count(9)        // 0
+    (1, 2, 2, 3).count(2)    # 2
+    (1, 2, 3).count(9)        # 0
 )DOC", 2, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("value", false)
@@ -421,8 +421,8 @@ Uses structural equality (==) for comparison.
 @see contains, count
 
 @example
-    (10, 20, 30).index(20)    // 1
-    (10, 20, 30).index(99)    // panic!
+    (10, 20, 30).index(20)    # 1
+    (10, 20, 30).index(99)    # panic!
 )DOC", 2, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("value", false)
@@ -461,8 +461,8 @@ RUNTIME_METHOD(tuple_length, length,
 @see get
 
 @example
-    (1, 2, 3).length()    // 3
-    ().length()            // 0
+    (1, 2, 3).length()    # 3
+    ().length()            # 0
 )DOC", 1, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);

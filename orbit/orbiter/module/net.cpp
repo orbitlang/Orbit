@@ -500,8 +500,8 @@ so its port comes back as nil; an unnamed socket has an empty path.
                   port form.
 
 @example
-    parse("127.0.0.1", 8080).unpack()           // ("127.0.0.1", 8080, @INET)
-    parse("::1", 80, family=@INET6).unpack()     // ("::1", 80, @INET6)
+    parse("127.0.0.1", 8080).unpack()           # ("127.0.0.1", 8080, @INET)
+    parse("::1", 80, family=@INET6).unpack()     # ("::1", 80, @INET6)
 )DOC", 1, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);
@@ -899,7 +899,7 @@ unrelated file ends up being watched in its place. Use `close()` instead.
 
 @example
     h := TCPHandle.open(@INET).bind(parse("127.0.0.1", 0)).listen()
-    h.fileno()        // 7
+    h.fileno()        # 7
 )DOC", 1, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);
@@ -935,7 +935,7 @@ port on every interface, which `local_addr()` then reports.
 
 @example
     srv := TCPHandle.open(@INET).bind(parse("127.0.0.1", 8080)).listen()
-    srv.local_addr().unpack()        // ("127.0.0.1", 8080, @INET)
+    srv.local_addr().unpack()        # ("127.0.0.1", 8080, @INET)
 )DOC", 1, "backlog", false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("backlog", true, InstanceType::NUMBER));
@@ -991,7 +991,7 @@ rather than what was asked for.
 
 @example
     h := TCPHandle.open(@INET).bind(parse("127.0.0.1", 0)).listen()
-    h.local_addr().unpack()        // ("127.0.0.1", 54321, @INET)
+    h.local_addr().unpack()        # ("127.0.0.1", 54321, @INET)
 )DOC", 1, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);
@@ -1114,7 +1114,7 @@ error rather than an empty answer.
 
 @example
     c := TCPHandle.open(@INET).connect(parse("127.0.0.1", 8080))
-    c.peer_addr().unpack()        // ("127.0.0.1", 8080, @INET)
+    c.peer_addr().unpack()        # ("127.0.0.1", 8080, @INET)
 )DOC", 1, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);
@@ -1667,7 +1667,7 @@ association, so this module does not offer it.
 @example
     h := UDPHandle.open(@INET)
     h.connect(parse("127.0.0.1", 5353))
-    h.peer_addr().unpack()        // ("127.0.0.1", 5353, @INET)
+    h.peer_addr().unpack()        # ("127.0.0.1", 5353, @INET)
 )DOC", 2, nullptr, false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("addr", false, InstanceType::OBJECT));
@@ -1715,7 +1715,7 @@ an unrelated file ends up being watched in its place. Use `close()` instead.
 
 @example
     h := UDPHandle.open(@INET)
-    h.fileno()        // 7
+    h.fileno()        # 7
 )DOC", 1, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);
@@ -1747,7 +1747,7 @@ the wildcard address of its family and port 0.
 
 @example
     h := UDPHandle.open(@INET).bind(parse("127.0.0.1", 0))
-    h.local_addr().unpack()        // ("127.0.0.1", 54321, @INET)
+    h.local_addr().unpack()        # ("127.0.0.1", 54321, @INET)
 )DOC", 1, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);
@@ -1871,7 +1871,7 @@ in, and nothing about whether anybody is listening there.
 
 @example
     h := UDPHandle.open(@INET).connect(parse("127.0.0.1", 5353))
-    h.peer_addr().unpack()        // ("127.0.0.1", 5353, @INET)
+    h.peer_addr().unpack()        # ("127.0.0.1", 5353, @INET)
 )DOC", 1, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);
@@ -2347,8 +2347,8 @@ rejected rather than looked up.
 @example
     parse("127.0.0.1", 8080)
     parse("::1", 8080, family=@INET6)
-    parse("0.0.0.0", 0)             // every interface, any port
-    parse("example.org", 80)        // ValueError: not a literal address
+    parse("0.0.0.0", 0)             # every interface, any port
+    parse("example.org", 80)        # ValueError: not a literal address
 )DOC", 2, "family", false, false) {
     PCHECK_ENTRIES(params,
                    PCHECK_DEF("host", false, InstanceType::BYTES, InstanceType::STRING),

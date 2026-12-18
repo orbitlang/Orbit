@@ -86,8 +86,8 @@ a future cannot transition back to PENDING.
 
 @example
     let f = async_func()
-    f.is_done()         // false
-    f.is_done()         // true
+    f.is_done()         # false
+    f.is_done()         # true
 )DOC", 1, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);
