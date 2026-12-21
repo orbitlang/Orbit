@@ -136,6 +136,9 @@ ChannelRecvStatus ChannelRecvCommon(Channel *channel, const bool can_block, OObj
 
     channel->receivers.Enqueue(orbiter::Fiber::Current());
 
+    if (channel->is_unbuffered && !channel->senders.IsEmpty())
+        orbiter->PushFiber(channel->senders.Dequeue());
+
     return ChannelRecvStatus::BLOCKED;
 }
 
@@ -248,8 +251,8 @@ lifetime of the channel.
 @see length
 
 @example
-    Chan().capacity()    # 0
-    Chan(4).capacity()   # 4
+    Chan().capacity()             # 0
+    Chan(capacity=4).capacity()   # 4
 )DOC", 1, nullptr, false, false) {
     PCHECK_ENTRIES(params);
     PCHECK_CHECK(params);
@@ -278,7 +281,7 @@ It is a programming error to close a channel twice.
 @see is_closed
 
 @example
-    let ch = Chan(1)
+    let ch = Chan(capacity=1)
     ch.try_send(1)
     ch.close()
     ch.try_recv()    # Result(1, true)
@@ -331,7 +334,7 @@ For an unbuffered channel this is always 0 outside of a transient hand-off.
 @see capacity
 
 @example
-    let ch = Chan(4)
+    let ch = Chan(capacity=4)
     ch.try_send(1)
     ch.try_send(2)
     ch.length()      # 2
@@ -365,7 +368,7 @@ returns false instead of blocking.
 @see try_recv
 
 @example
-    let ch = Chan(1)
+    let ch = Chan(capacity=1)
     ch.try_send(1)   # true
     ch.try_send(2)   # false — buffer full
 )DOC", 2, nullptr, false, false) {
@@ -399,7 +402,7 @@ Use `is_closed()` to disambiguate the two `false` cases when needed.
 @see try_send, is_closed
 
 @example
-    let ch = Chan(1)
+    let ch = Chan(capacity=1)
     ch.try_recv()    # Result(nil, false)
     ch.try_send(1)
     ch.try_recv()    # Result(1, true)
