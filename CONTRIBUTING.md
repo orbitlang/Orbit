@@ -46,21 +46,20 @@ the bundled standard library:
 ORBIT_PATH="$PWD/stdlib" ./build/debug/bin/Orbit your_script.orb
 ```
 
-`ctest --preset debug` runs the two `.orb` suites (`ortest`, the release gate,
-and the `issues/poc` reproducers). The GoogleTest target under
-[`test/`](test/) is a scaffold only (`ORBIT_BUILD_UNIT_TESTS=ON`): it has no
+`ctest --preset debug` runs the `.orb` suite `ortest`, the release gate. The
+GoogleTest target under [`test/`](test/) is a scaffold only (`ORBIT_BUILD_UNIT_TESTS=ON`): it has no
 valid tests yet, so don't rely on it.
 
 When you change the **compiler IR or register allocator**, run the bytecode
 regression script and confirm it still prints `ALL TESTS PASSED`:
 
 ```sh
-ORBIT_PATH="$PWD/stdlib" ./build/debug/bin/Orbit issues/poc/ir/phi-regalloc.orb
+ORBIT_PATH="$PWD/stdlib" ./build/debug/bin/Orbit ../orbit-issuelog/poc/ir/ir-001-phi-regalloc.orb
 ```
 
-That script is part of the in-tree regression suite under
-[`issues/poc/`](issues/poc/) (see "Tracking issues" below); after a rebuild you
-can re-run every reproducer at once with `issues/poc/run.sh`.
+That script lives in the issue tracker's regression suite (see "Tracking
+issues" below); after a rebuild, `python tools/il.py run` there re-runs every
+reproducer at once.
 
 ## Coding conventions
 
@@ -123,21 +122,13 @@ Open an issue with:
 - What you expected vs. what happened.
 - Platform, compiler, and build type.
 
-## Tracking issues (`issues/`)
+## Tracking issues
 
-The repo carries an in-tree issue tracker at [`issues/`](issues/): bugs,
-defects, and known issues are recorded **component by component** (one Markdown
-file per component), each with a stable ID, severity, and a status that moves
-`OPEN → PARTIAL → FIXED` (or `WONTFIX`). Fixed findings keep their original
-analysis archived, and most carry a runnable reproducer under `issues/poc/` so
-the whole set doubles as a fast regression suite (`issues/poc/run.sh`).
-
-This is optional but encouraged: it's a good home for a defect you found but
-aren't fixing yet, the root-cause notes behind a fix, or a regression test for a
-bug you just closed. The format is small and deliberately
-[multi-agent friendly](AGENTS.md). **Before adding or updating an entry, read
-[`issues/GUIDE.md`](issues/GUIDE.md)** — it is the single source of truth for the
-naming, status, verification, and PoC conventions, with copy-paste templates.
+Bugs, defects, and known issues are tracked in a separate repository,
+[orbit-issuelog](https://github.com/orbitlang/orbit-issuelog): one Markdown
+file per component, each finding with a stable ID, severity, and status, and
+most with a runnable reproducer, so the set doubles as a regression suite. Clone it next to this checkout; its
+`README.md` and `GUIDE.md` explain the setup and the format.
 
 ## License
 

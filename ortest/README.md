@@ -16,13 +16,14 @@ build tree on its own (`ORBIT_BUILD_DIR`, else the first of `build/dev`,
 `build/debug`, `build/release`, `cmake-build-debug` holding a built
 `bin/Orbit`); `ctest --preset <preset>` runs it as the `ortest` test.
 
-## `ortest/` vs `issues/poc/`
+## `ortest/` vs the tracker's `poc/`
 
 Two directories, two roles — keep them distinct:
 
-- **`issues/poc/`** — bug *reproducers*, one file per tracked finding ID
-  (`ir/ir-003-…`). Answers *"did a known bug come back?"*. Indexed by
-  `issues/*.md`; governed by [`issues/GUIDE.md`](../issues/GUIDE.md).
+- **`poc/` in [orbit-issuelog](https://github.com/orbitlang/orbit-issuelog)**:
+  bug *reproducers*, one file per tracked finding ID (`ir/ir-003-…`).
+  Answers *"did a known bug come back?"*. Indexed and governed by that
+  repository.
 - **`ortest/`** — broad *feature / acceptance* suites, grouped by subsystem, not
   tied to any bug. Answers *"does feature X still work?"*.
 
@@ -66,7 +67,7 @@ suite deterministic without a sleep anywhere in it.
 ## Writing a suite
 
 Each `.orb` is standalone and declares its expectation in an `# EXPECT:` line
-(same directives as `issues/poc/`):
+(same directives as the tracker's `poc/`):
 
 | Directive | Passes when |
 |---|---|

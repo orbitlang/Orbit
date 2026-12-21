@@ -6,10 +6,11 @@
 # behaves as recorded. Intended to be run on every build of the interpreter,
 # especially before a production build -- all suites must be green to ship.
 #
-# This mirrors issues/poc/run.sh but serves a different role: poc/ holds bug
-# reproducers bound to tracked finding IDs ("did a known bug come back?"), while
-# ortest/ holds broad behavioral suites grouped by topic ("does feature X still
-# work?"). New topics are added as new subfolders.
+# This mirrors the PoC runner of the issue tracker (orbit-issuelog) but serves
+# a different role: its poc/ holds bug reproducers bound to tracked finding IDs
+# ("did a known bug come back?"), while ortest/ holds broad behavioral suites
+# grouped by topic ("does feature X still work?"). New topics are added as
+# new subfolders.
 #
 # Usage:
 #   ortest/run.sh [topic]      # default: all topics; e.g. `ortest/run.sh regalloc`

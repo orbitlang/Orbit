@@ -40,8 +40,8 @@ cmake --build --preset debug
 ```
 
 Output goes to `build/debug/bin/` (each preset builds into its own
-`build/<preset>/`; `ortest/run.sh` and `issues/poc/run.sh` find it on their
-own, or take `ORBIT_BUILD_DIR`). **If `cmake`/`ninja` are not on `PATH`** (common in
+`build/<preset>/`; `ortest/run.sh` finds it on its own, or takes
+`ORBIT_BUILD_DIR`). **If `cmake`/`ninja` are not on `PATH`** (common in
 sandboxed or IDE-managed environments), invoke the binaries shipped with your
 toolchain by their full path, and build the configured directory directly —
 for example:
@@ -73,23 +73,23 @@ These will bite you if you write Orbit code from intuition:
 - Atoms are `@Name` (interned); error kinds are atoms.
 - `new` constructs class instances: `new Person(b"x")`.
 
-A ready-made register-allocation regression suite lives at
-[`issues/poc/ir/phi-regalloc.orb`](issues/poc/ir/phi-regalloc.orb). After
-**any** change to the IR, the register allocator, or VM stack discipline, run it
-and confirm `ALL TESTS PASSED`:
+A ready-made register-allocation regression suite lives in the issue tracker,
+[orbit-issuelog](https://github.com/orbitlang/orbit-issuelog), at `poc/ir/ir-001-phi-regalloc.orb`.
+After **any** change to the IR, the register allocator, or VM stack discipline,
+run it and confirm `ALL TESTS PASSED`:
 
 ```sh
-ORBIT_PATH="$PWD/stdlib" ./build/debug/bin/Orbit issues/poc/ir/phi-regalloc.orb
+ORBIT_PATH="$PWD/stdlib" ./build/debug/bin/Orbit ../orbit-issuelog/poc/ir/ir-001-phi-regalloc.orb
 ```
 
-It is part of the `issues/poc/` regression suite — `issues/poc/run.sh` runs it (and
-all other proof-of-concept reproducers) and verifies the marker for you.
+From the tracker, `python tools/il.py run ir` runs it with every other IR
+reproducer.
 
 Broader, difficulty-tiered acceptance suites (grouped by subsystem) live under
 [`ortest/`](ortest/); run them all with `ortest/run.sh`. Read
 [`ortest/README.md`](ortest/README.md) before adding a test there — it explains
 the layout, the `# EXPECT:` directives, and how `ortest/` (feature suites)
-differs from `issues/poc/` (bug reproducers).
+differs from the tracker's `poc/` (bug reproducers).
 
 ## Where things live
 
@@ -132,7 +132,7 @@ Opcode bit-field layouts are documented inline next to each entry in
 `opcode.h`. The VM decoder (`vm.cpp`) and the codegen emitter
 (`codegen.cpp`) must agree on field widths — a mismatch is a silent
 miscompile, not a crash. When touching jumps/encodings, verify both sides and
-re-run `phi-regalloc.orb` (via `issues/poc/run.sh`).
+re-run `ir-001-phi-regalloc.orb` from the issue tracker.
 
 ## Working norms for agents
 
@@ -149,18 +149,17 @@ re-run `phi-regalloc.orb` (via `issues/poc/run.sh`).
 
 ## Tracked state & known issues
 
-- **Project issue tracker: [`issues/`](issues/).** Bugs, defects, and known
-  issues are tracked component-by-component there, each with a stable ID,
-  severity, and status (OPEN / PARTIAL / FIXED / WONTFIX), plus runnable
-  regression PoCs under [`issues/poc/`](issues/poc/). **Read
-  [`issues/GUIDE.md`](issues/GUIDE.md) before filing or updating an issue** — it
-  is the single source of truth for the format and workflow (built to be
-  multi-agent safe). When you find or fix a defect, record it there in the same
-  pass.
+- **Project issue tracker: [orbit-issuelog](https://github.com/orbitlang/orbit-issuelog),**
+  a separate repository. Bugs, defects, and known issues are tracked component by
+  component there, each with a stable ID, severity, and status, plus runnable
+  regression PoCs under its `poc/`. **Read its `GUIDE.md` before filing or
+  updating an issue.** Clone it next to this checkout and point it here with
+  `python tools/il.py target ../orbit`. When you find or fix a defect, record
+  it there in the same pass.
 - **Acceptance & regression suites: [`ortest/`](ortest/).** Difficulty-tiered
   feature tests grouped by subsystem, run as a release gate via `ortest/run.sh`
   (all green to ship). **Read [`ortest/README.md`](ortest/README.md) before
   adding one** — it covers the layout, the `# EXPECT:` directives, and the
-  `ortest/` (features) vs `issues/poc/` (bug reproducers) split. Update the
+  `ortest/` (features) vs tracker `poc/` (bug reproducers) split. Update the
   relevant suite in the same pass as any change to the compiler or VM.
 - Stdlib design & layering: [`stdlib/README.md`](stdlib/README.md).

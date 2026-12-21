@@ -234,7 +234,6 @@ orbit/
 ├── cmake/                # CMake modules (Gyro resolution, package config)
 ├── CMakePresets.json     # debug / release / asan / tsan presets
 ├── docs/                 # Project documentation (guides for everyone)
-├── issues/               # In-tree issue tracker + regression PoC suite
 ├── ortest/               # .orb acceptance suites (the release gate)
 └── test/                 # CTest wiring for the .orb suites (+ gtest scaffold, off)
 ```
@@ -251,6 +250,7 @@ grammar:
 - [`stdlib/`](stdlib/) — the standard-library modules and their docs
 - [`CONTRIBUTING.md`](CONTRIBUTING.md) — how to contribute
 - [`AGENTS.md`](AGENTS.md) — guidance for AI coding agents
+- [orbit-issuelog](https://github.com/orbitlang/orbit-issuelog): the issue tracker and its bug reproducers (separate repository)
 
 ## Contributing
 

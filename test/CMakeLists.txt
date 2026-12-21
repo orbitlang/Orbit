@@ -2,18 +2,15 @@
 # Language-level suites (.orb): the real regression gates.
 #
 # They only need the built `Orbit` binary, so `ctest` runs them next to any
-# unit tests: ortest (feature/acceptance) and issues/poc (bug reproducers).
-# The runners locate the binary through ORBIT_BUILD_DIR.
+# unit tests: ortest (feature/acceptance). Bug reproducers live in the
+# separate orbit-issuelog repository. The runner locates the binary through
+# ORBIT_BUILD_DIR.
 # ---------------------------------------------------------------------------
 add_test(NAME ortest
         COMMAND "${PROJECT_SOURCE_DIR}/ortest/run.sh"
         WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
 
-add_test(NAME poc
-        COMMAND "${PROJECT_SOURCE_DIR}/issues/poc/run.sh"
-        WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
-
-set_tests_properties(ortest poc PROPERTIES
+set_tests_properties(ortest PROPERTIES
         ENVIRONMENT "ORBIT_BUILD_DIR=${PROJECT_BINARY_DIR}"
         LABELS "orb")
 
