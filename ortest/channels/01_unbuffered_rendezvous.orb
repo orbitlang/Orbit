@@ -6,9 +6,10 @@
 # must wake it, or both fibers park forever (VM-030: sender first deadlocked).
 #
 # Covered: receiver first, sender first, several senders queued before one
-# receiver, a long run of exchanges with the sender ahead (values arrive in
-# order), and a buffered channel with a sender queued on a full buffer (FIFO
-# kept).
+# receiver, several receivers queued before the sends (a woken receiver's value
+# must not be overwritten by the next send, VM-037), a long run of exchanges
+# with the sender ahead (values arrive in order), and a buffered channel with a
+# sender queued on a full buffer (FIFO kept).
 #
 # The sleeps only make one arrival order likely; every check holds under any
 # scheduling. A regression shows up as a hang, which the runner times out.
@@ -42,6 +43,25 @@ func recv_late(c, out) {
     chrono.sleep(100)
     v := <- c
     out <- v
+}
+
+func recv_one(c, out) {
+    v := <- c
+    out <- v
+}
+
+# Count and add the values that are real Numbers: a lost value shows up as a
+# null object, which is not one.
+func numbers(values) {
+    n := 0
+    total := 0
+    for var v in values {
+        if tp_name(v) == "Number" {
+            n += 1
+            total += v
+        }
+    }
+    return tostr([n, total])
 }
 
 func send_many(c, n) {
@@ -79,6 +99,33 @@ c_sum += <- c
 c_sum += <- c
 c_sum += <- c
 check("three queued senders", c_sum, 7)
+
+# Two receivers queued before two sends: each value arrives exactly once.
+d := Chan()
+d_out := Chan(capacity=2)
+spawn recv_one(d, d_out)
+spawn recv_one(d, d_out)
+chrono.sleep(100)
+d <- 16
+d <- 32
+d_x := <- d_out
+d_y := <- d_out
+check("two queued receivers", numbers([d_x, d_y]), "[2, 48]")
+
+# Buffered, capacity 1, three receivers queued before three sends.
+g := Chan(capacity=1)
+g_out := Chan(capacity=3)
+spawn recv_one(g, g_out)
+spawn recv_one(g, g_out)
+spawn recv_one(g, g_out)
+chrono.sleep(100)
+g <- 1
+g <- 2
+g <- 4
+g_x := <- g_out
+g_y := <- g_out
+g_z := <- g_out
+check("buffered: three queued receivers", numbers([g_x, g_y, g_z]), "[3, 7]")
 
 # A long run with the sender ahead: one sender, so the values keep its order.
 let N = 2000

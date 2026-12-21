@@ -53,14 +53,16 @@ bool ChannelSendCommon(orbiter::Isolate *isolate, Channel *channel, OObject *val
         return false;
     }
 
-    if (!channel->receivers.IsEmpty()) {
+    if (!channel->receivers.IsEmpty() && channel->buffer.length < channel->buffer.capacity) {
         // Fast path: a receiver is already waiting. For unbuffered
         // channels this is the ONLY non-blocking success path; for
         // buffered channels it's just a free shortcut.
         //
-        // When receivers is non-empty the buffer is necessarily
-        // empty (a non-empty buffer would have woken at least one
-        // of them), so RingPush cannot overflow.
+        // A queued receiver does not mean the buffer is empty: the
+        // receiver woken by a previous send may not have popped its
+        // value yet. Pushing without a free slot would overwrite that
+        // value and push the length past the capacity, so a
+        // full buffer falls through and the sender blocks.
 
         channel->buffer.Push(orbiter::memory::GC::WriteBarrier((OObject *) channel, value));
 
@@ -110,11 +112,10 @@ ChannelRecvStatus ChannelRecvCommon(Channel *channel, const bool can_block, OObj
     if (channel->buffer.length > 0) {
         out_value = channel->buffer.Pop();
 
-        // A slot just freed up — wake one queued sender, if any. This
-        // applies to buffered channels (a sender was waiting on a full
-        // buffer); for unbuffered the senders queue is normally empty
-        // here because senders only block when no receiver is waiting,
-        // not when the slot is occupied by a previous transit.
+        // A slot just freed up: wake one queued sender, if any. On a
+        // buffered channel it was waiting on a full buffer; on an
+        // unbuffered one it found the hand-off slot still holding the
+        // previous value, or no receiver waiting.
         if (!channel->senders.IsEmpty())
             orbiter->PushFiber(channel->senders.Dequeue());
 

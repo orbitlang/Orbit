@@ -124,8 +124,8 @@ namespace orbiter::datatype {
         /// True once `ChannelClose` has run successfully.
         bool closed;
 
-        /// Fibers blocked inside `ChannelSend` (buffer full, or unbuffered
-        /// without a waiting receiver).
+        /// Fibers blocked inside `ChannelSend` (buffer full, including the
+        /// unbuffered hand-off slot, or unbuffered without a waiting receiver).
         FiberQueue<false> senders;
 
         /// Fibers blocked inside `ChannelRecv` (buffer empty, channel open).
