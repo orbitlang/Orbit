@@ -1,0 +1,84 @@
+# Channels suite 02 -- receiving from a closed channel.
+#
+# `<- c` on a closed channel first delivers whatever is still buffered, then
+# returns nil without a panic. Control flow goes on normally: the rest of the
+# block runs, `finally` runs, `trap` gets a success (VM-031: the receive ended
+# the fiber silently, skipping its handlers and the rest of the module).
+#
+# Covered: a closed unbuffered channel inside try/finally, a buffered channel
+# drained after close, a receiver blocked before the close (woken with nil),
+# `trap` on the receive, and the same channel seen by try_recv and is_closed.
+#
+# EXPECT: contains: ALL TESTS PASSED
+
+import "io"
+import "chrono"
+
+var fails = 0
+
+func check(name, got, expected) {
+    if got == expected {
+        io.print("OK   ", name)
+    } else {
+        io.print("FAIL ", name, "-- got:", got, "expected:", expected)
+        fails += 1
+    }
+}
+
+var ran_finally = false
+
+func recv_in_try(c) {
+    try {
+        v := <- c
+        return v
+    } finally {
+        ran_finally = true
+    }
+}
+
+func recv_then_report(c, out) {
+    v := <- c
+    out <- v
+    out <- b"after"
+}
+
+# Closed unbuffered channel inside try/finally.
+a := Chan()
+a.close()
+check("unbuffered closed: receive returns nil", recv_in_try(a), nil)
+check("unbuffered closed: the finally runs", ran_finally, true)
+
+# Buffered channel closed with values left: they come first, then nil.
+b := Chan(capacity=2)
+b <- 1
+b <- 2
+b.close()
+check("buffered closed: first buffered value", <- b, 1)
+check("buffered closed: second buffered value", <- b, 2)
+check("buffered closed and drained: nil", <- b, nil)
+check("buffered closed and drained: nil again", <- b, nil)
+
+# A receiver blocked before the close is woken with nil and goes on.
+c := Chan()
+c_out := Chan(capacity=2)
+spawn recv_then_report(c, c_out)
+chrono.sleep(100)
+c.close()
+check("blocked receiver: woken with nil", <- c_out, nil)
+check("blocked receiver: the rest of the fiber runs", <- c_out, b"after")
+
+# trap sees a success, not an error.
+d := Chan()
+d.close()
+r := trap <- d
+check("trap: receive is not an error", tostr(r), "ok<nil>")
+
+# The other views of the same channel agree.
+check("try_recv on closed and drained", tostr(d.try_recv()), "error<nil>")
+check("is_closed", d.is_closed(), true)
+
+if fails == 0 {
+    io.print("ALL TESTS PASSED")
+} else {
+    io.print(fails, "TEST(S) FAILED")
+}

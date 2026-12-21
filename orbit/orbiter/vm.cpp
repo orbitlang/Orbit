@@ -1561,9 +1561,9 @@ CATCH_FINALLY:
                 }
 
                 if (status == ChannelRecvStatus::CLOSED)
-                    goto ERROR;
-
-                ACCESS_REG_DST(instr) = (PtrSize) result;
+                    ACCESS_REG_DST(instr) = (PtrSize) kOddBallNIL;
+                else
+                    ACCESS_REG_DST(instr) = (PtrSize) result;
 
                 DISPATCH;
             }
