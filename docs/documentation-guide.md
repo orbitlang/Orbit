@@ -3,8 +3,8 @@
 How to document Orbit code. It covers two surfaces that share one tag
 vocabulary:
 
-1. **`.orb` source** — doc comments in Orbit code (`/** … */` and `/*! … */`).
-2. **Native (C++) runtime methods** — docstrings passed to the
+1. **`.orb` source**: doc comments in Orbit code (`/** … */` and `/*! … */`).
+2. **Native (C++) runtime methods**: docstrings passed to the
    `RUNTIME_FUNCTION` / `RUNTIME_METHOD` macros.
 
 All documentation **must be written in English**.
@@ -16,9 +16,9 @@ All documentation **must be written in English**.
 ### `.orb` source
 
 Orbit has two dedicated documentation-comment forms (ordinary `/* … */` block
-comments and `#` line comments are **not** documentation — they are discarded):
+comments and `#` line comments are **not** documentation: they are discarded):
 
-- **`/** … */` — declaration doc.** Attaches to the declaration that
+- **`/** … */`: declaration doc.** Attaches to the declaration that
   immediately follows it: `func`, `class`, `trait`, and `native` declarations,
   including when prefixed with `pub`/`prot` or a `@[decorator]`. Blank lines
   between the comment and the declaration are fine.
@@ -42,7 +42,7 @@ comments and `#` line comments are **not** documentation — they are discarded)
   }
   ```
 
-- **`/*! … */` — module doc.** Place it at the **top of the file**; it
+- **`/*! … */`: module doc.** Place it at the **top of the file**; it
   documents the module as a whole. Use it for the module's purpose, the public
   surface it exposes, and any usage notes.
 
@@ -69,15 +69,15 @@ same tags described below.
 The arguments after the docstring describe the signature, and the `@param`
 tags must agree with them:
 
-- `params` — the number of required positional parameters; in a
+- `params`: the number of required positional parameters; in a
   `RUNTIME_METHOD` it counts the `self` receiver too.
-- `defaults` — the optional parameters, as a comma-separated list of names
+- `defaults`: the optional parameters, as a comma-separated list of names
   (`"sep, max"`), or `nullptr` when there are none. A native default is always
   `nil` when omitted; the function applies the documented default itself
   (`@param ch=" "`). As with any Orbit function, a default is set by name only
   (`details=...`), never by position, so examples must call it that way.
-- `varargs` — `true` when the function takes `...rest`.
-- `kwargs` — `true` when the function takes `*kwargs`.
+- `varargs`: `true` when the function takes `...rest`.
+- `kwargs`: `true` when the function takes `*kwargs`.
 
 ---
 
@@ -137,7 +137,7 @@ Omit this paragraph entirely when @brief is already self-explanatory.
 - List parameters in call order.
 - The implicit `self` receiver of a method is **never** documented as `@param`.
 - The type is enforced at runtime (by `PCHECK` in native code), not repeated in
-  the doc — describe the semantic role, not the type.
+  the doc: describe the semantic role, not the type.
 
 ### `@return`
 - Omit entirely for methods whose return type is `Nil`.
@@ -184,7 +184,7 @@ Omit this paragraph entirely when @brief is already self-explanatory.
 
 ## Complete Examples (native C++)
 
-### Instance method — no parameters
+### Instance method: no parameters
 
 ```cpp
 RUNTIME_METHOD(str_is_empty, is_empty,
@@ -192,7 +192,7 @@ RUNTIME_METHOD(str_is_empty, is_empty,
     1, nullptr, false, false)
 ```
 
-### Instance method — required + optional-with-default parameters
+### Instance method: required + optional-with-default parameters
 
 ```cpp
 RUNTIME_METHOD(str_pad_start, pad_start,
@@ -220,7 +220,7 @@ unchanged.  Padding is applied in terms of Unicode codepoints, not bytes.
     2, "ch", false, false)
 ```
 
-### Instance method — variadic parameters
+### Instance method: variadic parameters
 
 ```cpp
 RUNTIME_METHOD(list_concat, concat,
@@ -239,7 +239,7 @@ RUNTIME_METHOD(list_concat, concat,
     2, nullptr, false, false)
 ```
 
-### Static function — keyword argument
+### Static function: keyword argument
 
 ```cpp
 RUNTIME_FUNCTION(error_create, create,
@@ -296,7 +296,7 @@ pub func trim(s) {
 
 - [ ] Written entirely in English.
 - [ ] In `.orb`, used `/** */` for a declaration (or `/*! */` at the top of the
-      file for the module) — not a plain `/* */` or `#` comment.
+      file for the module), not a plain `/* */` or `#` comment.
 - [ ] In `.orb`, no leading `*` on the lines of a doc comment.
 - [ ] Expected results in `@example` follow a `#` comment, never `//`.
 - [ ] `@brief` is a single sentence ending with a period.

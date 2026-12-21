@@ -91,7 +91,7 @@ For platforms where integer and floating-point registers are independent, implem
    extern "C" void fpu_preload(double *floats);
    ```
 
-2. **`fpu_get_return`**: A bare `ret` — the compiler already knows the function returns `double`, so XMM0/D0 is the return register and no explicit move is needed.
+2. **`fpu_get_return`**: A bare `ret`: the compiler already knows the function returns `double`, so XMM0/D0 is the return register and no explicit move is needed.
    ```c
    extern "C" double fpu_get_return();
    ```

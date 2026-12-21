@@ -1,14 +1,14 @@
-# `stdlib/` — Orbit standard library
+# `stdlib/`: Orbit standard library
 
 The **Orbit-side standard library**: the `.orb` modules shipped with the
 language. This is the idiomatic surface a user touches with `import "io"`,
-`import "error"`, … — not the engine primitives the modules sit on (those live
+`import "error"`, …, not the engine primitives the modules sit on (those live
 in `orbit/orbiter/` and are reached as `::orbit::*` builtins).
 
 > **Status:** early and growing. A handful of modules are usable today; several
 > listed here are still planned. Each entry below is marked, and work-in-progress
 > modules call out their current limitations. Bytecode and some APIs are not
-> stable yet — expect changes.
+> stable yet: expect changes.
 
 ## Running code against the stdlib
 
@@ -51,12 +51,12 @@ Status legend: ✅ available · 🚧 work in progress (usable, with caveats) ·
 
 | Module | Import | Status | Caveats |
 |---|---|---|---|
-| **readline** | `import "readline"` | 🚧 | Line editing + history via the **system** readline-compatible library (GNU readline, or libedit on macOS/BSD), selected at load time by a `when runtime.os` block. **POSIX/macOS only — no Windows branch.** Depends on the FFI layer (`native func … from "lib…"`), which is itself POSIX-complete / Windows-partial. Surface is intentionally thin: `read(prompt)` + `add(line)` + auto-history; no completion or custom key-binding API, and duplicate history entries are not filtered. |
+| **readline** | `import "readline"` | 🚧 | Line editing + history via the **system** readline-compatible library (GNU readline, or libedit on macOS/BSD), selected at load time by a `when runtime.os` block. **POSIX/macOS only, no Windows branch.** Depends on the FFI layer (`native func … from "lib…"`). Surface is intentionally thin: `read(prompt)` + `add(line)` + auto-history; no completion or custom key-binding API, and duplicate history entries are not filtered. |
 | **repl** | `import "repl"` | 🚧 | Interactive read-eval-print loop (`repl.default_session.run()`; the interpreter's interactive mode runs this). Built on `readline` (inherits its platform limits) and on the engine's `eval` + `Context` + `trap`/`await`. Multi-line input works: a bracket-balancing scanner (string-aware) switches to the `ps2` continuation prompt until braces/brackets/parens close; `:exit` ends the session; errors are trapped and printed so the loop survives. No signal handling yet (Ctrl+C behavior is whatever the readline library does). |
 
 ### Planned
 
-Not present yet — listed so contributors know the intended shape. The names and
+Not present yet, listed so contributors know the intended shape. The names and
 scope mirror the modules already in the works (same surface, implemented the
 Orbit way):
 
@@ -77,11 +77,11 @@ Orbit way):
 
 - One top-level entry = one `.orb` file **or** one directory-as-package.
 - A package's entry file has the **same name as its directory** (`io/io.orb`,
-  `regex/regex.orb`) — `import "io"` resolves to it. The entry file re-exports
+  `regex/regex.orb`): `import "io"` resolves to it. The entry file re-exports
   the package's public surface.
 - Submodules are reached by path: `import Readable from "io/traits"`,
   `import Pattern from "regex/pattern"`. They are implementation
-  detail — prefer importing the package entry (`import "io"`) from user code.
+  detail: prefer importing the package entry (`import "io"`) from user code.
 - A module stays *small* by default; split into a package once it grows clear
   internal sub-areas (as `io` did).
 
@@ -97,7 +97,7 @@ the job.
 | **Pure Orbit** | inside the `.orb` module | composition over the above, or no foreign call at all (e.g. error constructors, iterator helpers) |
 
 ```orbit
-# readline.orb — native binding hidden behind a pure-Orbit class
+# readline.orb: native binding hidden behind a pure-Orbit class
 when runtime.os == "darwin" {
     native func readline(prompt: ptr): ptr from "libedit"
 } else {
@@ -146,12 +146,12 @@ traits to interoperate.
 ### Error handling
 - **Default: `panic`.** Idiomatic and wired through the VM already;
   most functions should raise on failure rather than return a status.
-- **`Result`-style when failure is normal flow** — parsing user input, probing
+- **`Result`-style when failure is normal flow**: parsing user input, probing
   for existence, retry-in-a-loop attempts. Don't use it for rare/exceptional
   conditions; that's what panicking is for.
 - Pick **one style per public feature** and stick to it.
 - Raise **specific kinds** from `error.orb` (with a clear `kind` atom), not bare
-  strings — so user code and engine code can be caught symmetrically.
+  strings, so user code and engine code can be caught symmetrically.
 
 ### Cross-OS constants (flags, modes, …)
 When a module exposes integer flags that differ between POSIX and Windows
@@ -180,7 +180,7 @@ Document every `pub` symbol with the doc-comment format in
 The existing modules (`io/io.orb`, `error.orb`, `regex/pattern.orb`, …) are the
 working style reference.
 
-## Adding a new module — checklist
+## Adding a new module: checklist
 
 1. **Pick the layer mix.** Pure Orbit + `native func` if possible; justify any
    new `::orbit::*` builtin in the module header.
@@ -192,7 +192,7 @@ working style reference.
 5. **Docstring every `pub`** per the documentation guide (module `/*! */` +
    per-declaration `/** */`).
 6. **Consistent error style** across the module (raise *or* Result per feature).
-7. **No leaked native types** — wrap raw pointers / native ints behind ergonomic
+7. **No leaked native types**: wrap raw pointers / native ints behind ergonomic
    Orbit values (see how `readline` hides `ptr`).
 8. **Update this README's catalog** with the right status marker.
 

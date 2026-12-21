@@ -1,7 +1,7 @@
-# `ortest/` — acceptance & regression suites
+# `ortest/`: acceptance & regression suites
 
 Reusable `.orb` feature tests, grouped by topic, run on every build of the
-interpreter — especially before a production build. `ortest/run.sh` is the gate:
+interpreter, especially before a production build. `ortest/run.sh` is the gate:
 **all suites must be green to ship.**
 
 ```sh
@@ -18,13 +18,13 @@ build tree on its own (`ORBIT_BUILD_DIR`, else the first of `build/dev`,
 
 ## `ortest/` vs the tracker's `poc/`
 
-Two directories, two roles — keep them distinct:
+Two directories, two roles; keep them distinct:
 
 - **`poc/` in [orbit-issuelog](https://github.com/orbitlang/orbit-issuelog)**:
   bug *reproducers*, one file per tracked finding ID (`ir/ir-003-…`).
   Answers *"did a known bug come back?"*. Indexed and governed by that
   repository.
-- **`ortest/`** — broad *feature / acceptance* suites, grouped by subsystem, not
+- **`ortest/`**: broad *feature / acceptance* suites, grouped by subsystem, not
   tied to any bug. Answers *"does feature X still work?"*.
 
 A tiered feature suite does **not** belong under `poc/` (that space is per-ID).
@@ -55,7 +55,7 @@ return), `decorators/` (`@[...]` on plain functions and on methods), `when/`
 statements it refuses), `numbers/` (64-bit integers: literals, arithmetic,
 bitwise operators and shifts across the I64/U64 boundaries, values refused
 where a smaller integer is needed, Number methods, `wrapping_*`).
-Add a new subsystem as a new subfolder — the runner picks it up automatically.
+Add a new subsystem as a new subfolder: the runner picks it up automatically.
 
 A suite that opens sockets binds to `127.0.0.1` port **0** and reads the port
 back with `local_addr()`; a fixed port fails on whichever machine happens to be

@@ -5,8 +5,9 @@ Operational guide for AI coding agents working on Orbit. It follows the
 and other agent tooling. Human contributors should read
 [`CONTRIBUTING.md`](CONTRIBUTING.md); the two overlap intentionally.
 
-Orbit supports AI-assisted development as part of its workflow. Agents may help,
-but they must follow the directives in this file scrupulously, and a human must
+Orbit uses AI agents for documentation, bug finding and regression tests, as the
+README's [AI usage disclosure](README.md#ai-usage-disclosure) states.
+Agents must follow the directives in this file scrupulously, and a human must
 review the work before any pull request is opened. The rules below encode
 hard-won gotchas, not bureaucracy.
 
@@ -14,17 +15,17 @@ hard-won gotchas, not bureaucracy.
 
 Orbit is a programming language implemented in C++17. Main components:
 
-- **Liftoff** — `orbit/liftoff/` — the compiler (scanner → parser → IR →
+- **Liftoff** (`orbit/liftoff/`): the compiler (scanner → parser → IR →
   register allocation → bytecode).
-- **Orbiter** — `orbit/orbiter/` — the runtime: register VM (`vm.cpp`),
+- **Orbiter** (`orbit/orbiter/`): the runtime, with the register VM (`vm.cpp`),
   instruction set (`opcode.h`), GC (`memory/`), fibers, object model
   (`datatype/`), FFI (`native/`).
-- **Gyro** — the asynchronous I/O event loop the VM parks fibers on
+- **Gyro**: the asynchronous I/O event loop the VM parks fibers on
   (`orbit/orbiter/evloop.*` is the bridge). It lives in a **separate
   repository** ([`orbitlang/gyro`](https://github.com/orbitlang/gyro)); CMake
   uses an installed package, else a sibling checkout at `../gyro`, else
   fetches it. **Do not edit it from this repository unless explicitly asked.**
-- **Stratum** — `lib/stratum/` — vendored memory allocator. **Do not edit
+- **Stratum** (`lib/stratum/`): vendored memory allocator. **Do not edit
   unless explicitly asked**; it is an upstream dependency.
 
 The grammar of the language is the source of truth for syntax:
@@ -43,7 +44,7 @@ Output goes to `build/debug/bin/` (each preset builds into its own
 `build/<preset>/`; `ortest/run.sh` finds it on its own, or takes
 `ORBIT_BUILD_DIR`). **If `cmake`/`ninja` are not on `PATH`** (common in
 sandboxed or IDE-managed environments), invoke the binaries shipped with your
-toolchain by their full path, and build the configured directory directly —
+toolchain by their full path, and build the configured directory directly,
 for example:
 
 ```sh
@@ -87,7 +88,7 @@ reproducer.
 
 Broader, difficulty-tiered acceptance suites (grouped by subsystem) live under
 [`ortest/`](ortest/); run them all with `ortest/run.sh`. Read
-[`ortest/README.md`](ortest/README.md) before adding a test there — it explains
+[`ortest/README.md`](ortest/README.md) before adding a test there: it explains
 the layout, the `# EXPECT:` directives, and how `ortest/` (feature suites)
 differs from the tracker's `poc/` (bug reproducers).
 
@@ -115,12 +116,20 @@ differs from the tracker's `poc/` (bug reproducers).
   (`// This source file is part of the Orbit project. // Licensed under the
   Apache License v2.0`).
 - Managed memory goes through the runtime allocators / GC tracking
-  (`MakeObject`, `IsolateAllocator`, `O_GC_TRACK_RETURN`, …) — never raw
+  (`MakeObject`, `IsolateAllocator`, `O_GC_TRACK_RETURN`, …), never raw
   `new`/`delete` for managed objects.
 - Follow the **Google C++ Style Guide** for naming and layout.
 - Document native code with **Doxygen**-format comments; runtime-method
   docstrings follow [`docs/documentation-guide.md`](docs/documentation-guide.md). All docs in **English**.
 - **Angular commit convention** for commit messages (see `CONTRIBUTING.md`).
+  A code change an agent helped produce (a fix it found and suggested, code it
+  wrote) ends with an `Assisted-by: AGENT_NAME:MODEL_VERSION` trailer, never
+  `Co-authored-by` or `Signed-off-by`. Documentation and tests need none.
+- **AI disclosure.** A source file with code an agent wrote carries a notice
+  at the top, right after the license header, naming the agent (see the
+  [AI usage disclosure](README.md#ai-usage-disclosure) and
+  `tools/astdump/astdump.cpp`). Documentation and regression tests need no
+  per-file notice.
 - Adding an opcode: append it at the **tail** of the `OPCode` enum in
   `opcode.h` to avoid renumbering existing bytecode, add its string to
   `OPCODE_STRINGS`, implement the `TARGET_OP` case in `vm.cpp`, and wire
@@ -130,7 +139,7 @@ differs from the tracker's `poc/` (bug reproducers).
 
 Opcode bit-field layouts are documented inline next to each entry in
 `opcode.h`. The VM decoder (`vm.cpp`) and the codegen emitter
-(`codegen.cpp`) must agree on field widths — a mismatch is a silent
+(`codegen.cpp`) must agree on field widths: a mismatch is a silent
 miscompile, not a crash. When touching jumps/encodings, verify both sides and
 re-run `ir-001-phi-regalloc.orb` from the issue tracker.
 
@@ -159,7 +168,7 @@ re-run `ir-001-phi-regalloc.orb` from the issue tracker.
 - **Acceptance & regression suites: [`ortest/`](ortest/).** Difficulty-tiered
   feature tests grouped by subsystem, run as a release gate via `ortest/run.sh`
   (all green to ship). **Read [`ortest/README.md`](ortest/README.md) before
-  adding one** — it covers the layout, the `# EXPECT:` directives, and the
+  adding one**: it covers the layout, the `# EXPECT:` directives, and the
   `ortest/` (features) vs tracker `poc/` (bug reproducers) split. Update the
   relevant suite in the same pass as any change to the compiler or VM.
 - Stdlib design & layering: [`stdlib/README.md`](stdlib/README.md).

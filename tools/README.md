@@ -1,4 +1,4 @@
-# tools/ — developer tools
+# tools/: developer tools
 
 Small programs built on the Orbiter library to look inside the compiler. They
 are built with the project (`ORBIT_BUILD_TOOLS`, on by default when Orbit is the

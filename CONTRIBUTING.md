@@ -24,12 +24,12 @@ lightweight, and a few conventions keep the codebase coherent as it grows.
 
 See the [repository layout](README.md#repository-layout) in the README. The main components are:
 
-- **Liftoff** (`orbit/liftoff/`) — the compiler.
-- **Orbiter** (`orbit/orbiter/`) — the runtime and VM.
-- **Gyro** ([`orbitlang/gyro`](https://github.com/orbitlang/gyro)) — the
+- **Liftoff** (`orbit/liftoff/`): the compiler.
+- **Orbiter** (`orbit/orbiter/`): the runtime and VM.
+- **Gyro** ([`orbitlang/gyro`](https://github.com/orbitlang/gyro)): the
   asynchronous I/O event loop, a companion repository resolved by CMake
   (installed package, `../gyro` sibling checkout, or fetched).
-- **Stratum** (`lib/stratum/`) — the vendored allocator.
+- **Stratum** (`lib/stratum/`): the vendored allocator.
 
 ## Building & testing
 
@@ -71,7 +71,7 @@ reproducer at once.
   existing file header (`// This source file is part of the Orbit project. //
   Licensed under the Apache License v2.0`).
 - Memory goes through the runtime's allocators (`IsolateAllocator`,
-  `MakeObject`, GC tracking) — never raw `new`/`delete` for managed objects.
+  `MakeObject`, GC tracking), never raw `new`/`delete` for managed objects.
 - Document native code with **Doxygen**-format comments; runtime-method
   docstrings follow the conventions in [`docs/documentation-guide.md`](docs/documentation-guide.md).
 - Prefer `assert`-backed invariants in hot paths; surface real errors through
@@ -105,6 +105,26 @@ feat(vm): add MOV opcode for phi edge copies
 ```
 
 Keep the summary in the imperative mood and under ~72 characters.
+
+#### AI assistance
+
+When an AI tool helped produce a code change, by finding the defect and
+suggesting the fix or by writing part of the code, end the message with an
+`Assisted-by` trailer, the convention the Linux kernel and Fedora use:
+
+```
+fix(list): resolve LIST-001 empty list equality
+
+Assisted-by: Claude Code:claude-opus-5-5
+```
+
+Commits that only add or update documentation or tests need no trailer: the
+[AI usage disclosure](README.md#ai-usage-disclosure) already covers them.
+
+The form is `Assisted-by: AGENT_NAME:MODEL_VERSION`: the tool or agent, then
+the exact model. Add one trailer per tool, and say the same in the pull request
+description. Never credit an AI tool with `Co-authored-by` or `Signed-off-by`:
+those trailers name the people who answer for the change.
 
 ## Pull requests
 

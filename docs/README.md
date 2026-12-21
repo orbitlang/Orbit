@@ -1,6 +1,6 @@
 # docs/
 
-Project documentation useful to everyone — humans and agents alike.
+Project documentation useful to everyone, humans and agents alike.
 
 | Document | What it covers |
 |---|---|
@@ -8,8 +8,8 @@ Project documentation useful to everyone — humans and agents alike.
 
 Related references that live elsewhere:
 
-- [`../CONTRIBUTING.md`](../CONTRIBUTING.md) — human-facing contribution process.
-- [`../AGENTS.md`](../AGENTS.md) — operational rules for AI coding agents.
+- [`../CONTRIBUTING.md`](../CONTRIBUTING.md): human-facing contribution process.
+- [`../AGENTS.md`](../AGENTS.md): operational rules for AI coding agents.
 - [orbit-issuelog](https://github.com/orbitlang/orbit-issuelog): the issue tracker and its standard (`GUIDE.md`).
-- [`../orbit/liftoff/grammar.ebnf`](../orbit/liftoff/grammar.ebnf) — the language grammar.
-- [`../stdlib/README.md`](../stdlib/README.md) — stdlib design & layering.
+- [`../orbit/liftoff/grammar.ebnf`](../orbit/liftoff/grammar.ebnf): the language grammar.
+- [`../stdlib/README.md`](../stdlib/README.md): stdlib design & layering.

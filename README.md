@@ -20,7 +20,7 @@
 ---
 
 > ⚠️ **Orbit is in early alpha (0.3.0).** The language compiles and runs, the
-> core runtime is functional, and the standard library is taking shape — but
+> core runtime is functional, and the standard library is taking shape, but
 > syntax, bytecode, and APIs are still moving. It is not yet ready for
 > production use. See [Project status](#project-status).
 
@@ -38,7 +38,7 @@ goal is a surface that stays explicit and readable, with a consistent object
 model underneath.
 
 The whole stack is built from scratch and has no third-party runtime
-dependencies. That keeps it small and self-contained — a place to understand
+dependencies. That keeps it small and self-contained: a place to understand
 how a dynamic language fits together end to end, and a comfortable base to keep
 experimenting on.
 
@@ -86,25 +86,25 @@ main()
 
 Working today on the VM and compiler:
 
-- **Object model** — classes with single inheritance, traits with **C3
+- **Object model**: classes with single inheritance, traits with **C3
   linearization**, `init`/`cleanup`, `pub`/`prot` visibility, `const` methods,
   `weak` references, and runtime type tests (`x is T`).
-- **First-class functions** — closures, currying, inline/anonymous functions,
+- **First-class functions**: closures, currying, inline/anonymous functions,
   default & keyword & variadic parameters, decorators.
-- **Concurrency** — `spawn` fibers, `async`/`await` with futures, typed
+- **Concurrency**: `spawn` fibers, `async`/`await` with futures, typed
   **channels** (`<-`), and a work-stealing multi-threaded scheduler.
-- **Generators & iterators** — `yield`, `for … in`, custom iterables.
-- **Control flow** — `if`/`elif`/`else`, `switch` with `fallthrough`, labeled
+- **Generators & iterators**: `yield`, `for … in`, custom iterables.
+- **Control flow**: `if`/`elif`/`else`, `switch` with `fallthrough`, labeled
   `loop`/`for` with `break`/`continue`, `defer`.
-- **Error handling** — `panic`, `try`/`catch`/`finally`, `trap`, `Result`,
+- **Error handling**: `panic`, `try`/`catch`/`finally`, `trap`, `Result`,
   typed error kinds via atoms (`@IOError`).
-- **Resource scoping** — `sync` blocks for deterministic acquire/release.
-- **Rich literals** — ints (dec/hex/oct/bin, signed & unsigned), floats,
+- **Resource scoping**: `sync` blocks for deterministic acquire/release.
+- **Rich literals**: ints (dec/hex/oct/bin, signed & unsigned), floats,
   chars, strings, **raw** (`r"…"`) and **bytes** (`b"…"`) strings, atoms
   (`@name`), lists, tuples, sets, dicts.
-- **FFI** — call C/libc symbols directly with `native func` (POSIX complete,
-  Windows partial), with an FFI module cache.
-- **Modules** — `import` with aliasing and selective imports, a layered
+- **FFI**: call C/libc symbols directly with `native func` on macOS, Linux
+  and Windows x64, with an FFI module cache.
+- **Modules**: `import` with aliasing and selective imports, a layered
   standard library, and a search path (`ORBIT_PATH`).
 
 The full grammar lives in [`orbit/liftoff/grammar.ebnf`](orbit/liftoff/grammar.ebnf).
@@ -201,14 +201,14 @@ Orbit is an **actively developed alpha**.
 | Garbage collector | ✅ Functional |
 | Fiber scheduler & concurrency | ✅ Functional |
 | Classes, traits, generators, async, channels | ✅ Functional |
-| FFI (`native func`) | 🚧 POSIX complete, Windows partial |
-| Standard library | 🚧 Early — `io`/`gc`/`regex`/`chrono` usable, most modules planned |
+| FFI (`native func`) | ✅ Functional on macOS, Linux and Windows x64 ([limits](orbit/orbiter/native/README.md#current-limitations)) |
+| Standard library | 🚧 Early: `io`/`gc`/`regex`/`chrono` usable, most modules planned |
 | Static type annotations | 🚧 Parsed, not yet enforced |
-| Bytecode stability | ❌ Not stable — expect breaking changes |
+| Bytecode stability | ❌ Not stable, expect breaking changes |
 | Tooling (formatter, LSP, debugger) | ❌ Not started |
 
-For more on the standard library — how the `.orb` modules are layered over the
-engine primitives — see [`stdlib/`](stdlib/).
+For more on the standard library (how the `.orb` modules are layered over the
+engine primitives), see [`stdlib/`](stdlib/).
 
 ## Repository layout
 
@@ -241,23 +241,57 @@ orbit/
 ## Documentation
 
 Proper, dedicated documentation is coming. In the meantime, the most reliable
-references are the in-source documentation — the docstrings on runtime methods
-and the stdlib `.orb` modules — and, for the language itself, the formal
+references are the in-source documentation (the docstrings on runtime methods
+and the stdlib `.orb` modules) and, for the language itself, the formal
 grammar:
 
-- [`orbit/liftoff/grammar.ebnf`](orbit/liftoff/grammar.ebnf) — the canonical language grammar
-- [`docs/`](docs/) — project guides (e.g. how to write documentation)
-- [`stdlib/`](stdlib/) — the standard-library modules and their docs
-- [`CONTRIBUTING.md`](CONTRIBUTING.md) — how to contribute
-- [`AGENTS.md`](AGENTS.md) — guidance for AI coding agents
+- [`orbit/liftoff/grammar.ebnf`](orbit/liftoff/grammar.ebnf): the canonical language grammar
+- [`docs/`](docs/): project guides (e.g. how to write documentation)
+- [`stdlib/`](stdlib/): the standard-library modules and their docs
+- [`CONTRIBUTING.md`](CONTRIBUTING.md): how to contribute
+- [`AGENTS.md`](AGENTS.md): guidance for AI coding agents
 - [orbit-issuelog](https://github.com/orbitlang/orbit-issuelog): the issue tracker and its bug reproducers (separate repository)
+
+## AI usage disclosure
+
+This project uses AI tools for these tasks only:
+
+- **Documentation:** writing and maintaining the project documentation
+  (READMEs, guides, docstrings) and keeping it consistent with the code.
+- **Bug finding:** auditing the code and reproducing defects, with small helpers such as
+  [`orbit-astdump`](tools/README.md#orbit-astdump) that show what the parser
+  builds; the maintainers write the fixes. Every finding and its reproducer are
+  recorded in the separate
+  [orbit-issuelog](https://github.com/orbitlang/orbit-issuelog) repository.
+- **Regression tests:** generating automated tests, such as the suites in
+  [`ortest/`](ortest/) and the bug reproducers in the tracker.
+
+A maintainer reviews everything an AI tool produces before it is merged, and
+the maintainers remain responsible for it. Code changes that an AI tool helped
+produce end with an `Assisted-by:` trailer naming the tool and the model (see
+[CONTRIBUTING.md](CONTRIBUTING.md#ai-assistance)).
+
+A source file that contains AI-generated code says so at the top, right after
+the license header, as [`tools/astdump/astdump.cpp`](tools/astdump/astdump.cpp)
+does:
+
+```cpp
+// This source file is part of the Orbit project.
+//
+// Licensed under the Apache License v2.0
+//
+// This tool was generated by an AI agent (Claude, by Anthropic).
+```
+
+In `.orb` files the same notice uses `#` comments. The rule applies to
+contributions too: see [AGENTS.md](AGENTS.md) for what AI agents may do.
 
 ## Contributing
 
-Contributions are welcome — see **[CONTRIBUTING.md](CONTRIBUTING.md)**.
+Contributions are welcome: see **[CONTRIBUTING.md](CONTRIBUTING.md)**.
 
-AI-assisted workflows are allowed and may be used to support development, but
-they must follow the directives in **[AGENTS.md](AGENTS.md)** scrupulously, and
+AI-assisted workflows must follow the directives in **[AGENTS.md](AGENTS.md)**
+scrupulously and the [AI usage disclosure](#ai-usage-disclosure) above, and
 human review is required before a pull request is opened.
 
 ## License
