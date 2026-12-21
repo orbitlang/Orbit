@@ -1,0 +1,118 @@
+# Channels suite 01 -- rendezvous on an unbuffered channel.
+#
+# On `Chan()` a send completes only when a receiver takes the value, whichever
+# side arrives first. A sender that finds no receiver is queued without its
+# value and retries once woken; a receiver that then finds the buffer empty
+# must wake it, or both fibers park forever (VM-030: sender first deadlocked).
+#
+# Covered: receiver first, sender first, several senders queued before one
+# receiver, a long run of exchanges with the sender ahead (values arrive in
+# order), and a buffered channel with a sender queued on a full buffer (FIFO
+# kept).
+#
+# The sleeps only make one arrival order likely; every check holds under any
+# scheduling. A regression shows up as a hang, which the runner times out.
+#
+# EXPECT: contains: ALL TESTS PASSED
+
+import "io"
+import "chrono"
+
+var fails = 0
+
+func check(name, got, expected) {
+    if got == expected {
+        io.print("OK   ", name)
+    } else {
+        io.print("FAIL ", name, "-- got:", got, "expected:", expected)
+        fails += 1
+    }
+}
+
+func send_one(c, v) {
+    c <- v
+}
+
+func send_late(c, v) {
+    chrono.sleep(100)
+    c <- v
+}
+
+func recv_late(c, out) {
+    chrono.sleep(100)
+    v := <- c
+    out <- v
+}
+
+func send_many(c, n) {
+    i := 0
+    loop {
+        if i >= n {
+            break
+        }
+        c <- i
+        i += 1
+    }
+}
+
+# Receiver first: the main fiber waits, the sender arrives later.
+a := Chan()
+spawn send_late(a, 7)
+check("receiver first", <- a, 7)
+
+# Sender first: the main fiber sends, the receiver arrives later (VM-030).
+b := Chan()
+b_out := Chan(capacity=1)
+spawn recv_late(b, b_out)
+b <- 8
+check("sender first", <- b_out, 8)
+
+# Three senders queued before the receiver: each value arrives exactly once
+# (1 + 2 + 4 identifies the set).
+c := Chan()
+spawn send_one(c, 1)
+spawn send_one(c, 2)
+spawn send_one(c, 4)
+chrono.sleep(100)
+c_sum := 0
+c_sum += <- c
+c_sum += <- c
+c_sum += <- c
+check("three queued senders", c_sum, 7)
+
+# A long run with the sender ahead: one sender, so the values keep its order.
+let N = 2000
+e := Chan()
+spawn send_many(e, N)
+e_total := 0
+e_out_of_order := 0
+k := 0
+loop {
+    if k >= N {
+        break
+    }
+    v := <- e
+    if v != k {
+        e_out_of_order += 1
+    }
+    e_total += v
+    k += 1
+}
+check("long run: values in order", e_out_of_order, 0)
+check("long run: total", e_total, (N - 1) * N // 2)
+
+# Buffered channel, full, with a sender queued on it: FIFO is kept.
+f := Chan(capacity=1)
+f <- 10
+spawn send_one(f, 20)
+chrono.sleep(100)
+f_first := <- f
+f_second := <- f
+check("buffered: first", f_first, 10)
+check("buffered: queued sender", f_second, 20)
+
+if fails == 0 {
+    io.print("ALL TESTS PASSED")
+} else {
+    io.print(fails, "TEST(S) FAILED")
+}
