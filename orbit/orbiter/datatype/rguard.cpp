@@ -17,29 +17,30 @@ bool RGuard::Push(Isolate *isolate, OObject *object) {
     return true;
 }
 
-bool RGuard::Reserve(Isolate *isolate, const MSize size) {
+bool RGuard::Reserve(Isolate *isolate, const MSize count) {
     memory::IsolateAllocator allocator(isolate);
 
     if (this->stack_ == nullptr) {
-        this->stack_ = allocator.alloc<OObject *>(size);
+        this->stack_ = allocator.alloc<OObject *>(count * sizeof(void *));
         if (this->stack_ == nullptr)
             return false;
 
-        this->capacity_ = size;
+        this->capacity_ = count;
         this->length_ = 0;
 
         return true;
     }
 
-    if (this->capacity_ - this->length_ >= size)
+    if (this->capacity_ - this->length_ >= count)
         return true;
 
-    const auto tmp = allocator.realloc<OObject *>(this->stack_, this->capacity_ * 2);
+    const auto new_cap = std::max(this->capacity_ * 2, this->length_ + count);
+    const auto tmp = allocator.realloc<OObject *>(this->stack_, new_cap * sizeof(void *));
     if (tmp == nullptr)
         return false;
 
     this->stack_ = tmp;
-    this->capacity_ += size;
+    this->capacity_ = new_cap;
 
     return true;
 }
@@ -70,7 +71,7 @@ ReprGuard::ReprGuard(OObject *self) {
 
     auto *guard = &fiber->rguard;
 
-    for (auto i = 0; i < guard->length_; i++) {
+    for (MSize i = 0; i < guard->length_; i++) {
         if (guard->stack_[i] == self) {
             this->cyclic_ = true;
 

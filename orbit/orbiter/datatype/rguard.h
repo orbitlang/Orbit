@@ -18,7 +18,7 @@ namespace orbiter::datatype {
 
         bool Push(Isolate *isolate, OObject *object);
 
-        bool Reserve(Isolate *isolate, MSize size);
+        bool Reserve(Isolate *isolate, MSize count);
 
         void Cleanup(Isolate *isolate);
 
